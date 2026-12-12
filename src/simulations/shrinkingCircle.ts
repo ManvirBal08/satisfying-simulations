@@ -25,11 +25,8 @@ import {
 } from '../engine/types';
 
 export const SHRINKING_CIRCLE_RULE: RuleText = {
-  index: 1,
-  name: 'CONTRACTION',
-  line1: 'Each wall impact',
-  line2: 'tightens the ring.',
-  doneLabel: 'COMPLETE',
+  lead: 'Every impact',
+  punch: 'tightens the ring.',
 };
 
 export interface ShrinkingCircleParams {

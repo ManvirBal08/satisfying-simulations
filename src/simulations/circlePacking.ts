@@ -23,11 +23,8 @@ import {
 import {EventBuffer, flattenBodies, type HueBody} from './common';
 
 export const CIRCLE_PACKING_RULE: RuleText = {
-  index: 5,
-  name: 'CONTACT LOCK',
-  line1: 'Discs expand until contact,',
-  line2: 'then lock in place.',
-  doneLabel: 'CAP REACHED',
+  lead: 'Grow until contact,',
+  punch: 'then lock in place.',
 };
 
 export interface CirclePackingParams {

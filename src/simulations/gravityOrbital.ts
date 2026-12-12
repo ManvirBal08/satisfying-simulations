@@ -19,11 +19,8 @@ import {
 import {collideAllBodies, EventBuffer, flattenBodies} from './common';
 
 export const GRAVITY_ORBITAL_RULE: RuleText = {
-  index: 9,
-  name: 'SLINGSHOT',
-  line1: 'Every close pass',
-  line2: 'shifts its colour.',
-  doneLabel: 'COMPLETE',
+  lead: 'Every close pass',
+  punch: 'shifts its colour.',
 };
 
 export interface GravityOrbitalParams {

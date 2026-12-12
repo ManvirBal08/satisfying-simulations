@@ -21,11 +21,8 @@ import {
 import {EventBuffer, flattenBodies} from './common';
 
 export const ELLIPSE_FOCUS_RULE: RuleText = {
-  index: 4,
-  name: 'FOCAL ECHO',
-  line1: 'Rays reunite at a focus.',
-  line2: 'Four more join them.',
-  doneLabel: 'CAP REACHED',
+  lead: 'Rays reunite at the focus.',
+  punch: 'Four more join.',
 };
 
 export interface EllipseFocusParams {

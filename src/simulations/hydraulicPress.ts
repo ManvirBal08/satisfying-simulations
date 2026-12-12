@@ -23,11 +23,8 @@ import {
 import {collideAllBodies, EventBuffer, flattenBodies} from './common';
 
 export const HYDRAULIC_PRESS_RULE: RuleText = {
-  index: 8,
-  name: 'PRESS CYCLE',
-  line1: 'Each press stroke',
-  line2: 'splits what it strikes.',
-  doneLabel: 'CAP REACHED',
+  lead: 'Every stroke',
+  punch: 'splits what it strikes.',
 };
 
 export interface HydraulicPressParams {

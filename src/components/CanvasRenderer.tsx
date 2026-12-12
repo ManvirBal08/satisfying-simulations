@@ -1,29 +1,41 @@
 /**
- * Draws one pre-baked frame snapshot onto a 1080x1920 canvas.
- * No physics happens here – the renderer is a pure function of (data, frame),
- * which is what makes Remotion's parallel, out-of-order rendering safe.
+ * Draws one pre-baked frame snapshot onto a 1920x1080 canvas.
+ * No physics happens here – the renderer is a pure function of
+ * (data, frame, palette), which is what makes Remotion's parallel,
+ * out-of-order rendering safe.
  *
  * Look: sharp scene pass + two additive blurred passes (bloom), ghost trails
- * pulled from the previous N snapshots, and an arena stroke that warms toward
- * amber on every rule trigger. The canvas is transparent so the stage's
- * midnight background and vignette show through.
+ * pulled from the previous N snapshots and tinted toward the palette's trail
+ * colour, and an arena stroke that pulses white on rule triggers and eases to
+ * the palette accent once the rule completes. World coordinates are scaled by
+ * ARENA_VIEW_SCALE and clipped below SCENE_TOP so the headline stays clean.
+ * The canvas is transparent so the stage background shows through.
  */
 import React, {useLayoutEffect, useRef} from 'react';
 import {
   ARENA_CENTER_X,
   ARENA_CENTER_Y,
+  ARENA_VIEW_SCALE,
   BAR_BEAM,
   BAR_STRIDE,
   type FrameSnapshot,
   type FramesFile,
+  SCENE_TOP,
   VIDEO_HEIGHT,
   VIDEO_WIDTH,
   WELL_STRIDE,
 } from '../engine/types';
-import {AMBER_GLOW_RGB, ICE_RGB, mix, paletteRgb, rgba, type Rgb, SOLID_ICE_RGB} from './theme';
+import {bodyLut, lutColor, mix, type Palette, PALETTES, type PaletteId, rgba, type Rgb} from './palettes';
+import {STEEL_RGB, STEEL_RIM_RGB, WHITE} from './theme';
 
 const TAU = Math.PI * 2;
-const WHITE: Rgb = [255, 255, 255];
+/** Frames over which the arena eases to the accent colour after the finish. */
+const FINISH_EASE_FRAMES = 20;
+
+interface Colors {
+  palette: Palette;
+  lut: Rgb[];
+}
 
 const traceArena = (ctx: CanvasRenderingContext2D, snap: FrameSnapshot) => {
   const arena = snap.arena;
@@ -57,18 +69,16 @@ const traceArena = (ctx: CanvasRenderingContext2D, snap: FrameSnapshot) => {
   }
 };
 
-/** Frames over which the arena eases from brand colour to amber after the finish. */
-const FINISH_EASE_FRAMES = 20;
-
-/**
- * Arena colour: brand hue leaning ice. Rule triggers pulse it toward white;
- * amber is reserved for the state change at the finish.
- */
-const arenaColor = (data: FramesFile, snap: FrameSnapshot, frame: number): {color: Rgb; heat: number} => {
-  const base = mix(paletteRgb(data.arenaHue), ICE_RGB, 0.35);
+/** Arena colour: palette arena colour, white pulse on triggers, easing to accent after the finish. */
+const arenaColor = (
+  data: FramesFile,
+  snap: FrameSnapshot,
+  frame: number,
+  palette: Palette,
+): {color: Rgb; heat: number} => {
   const finish =
     snap.done && data.doneFrame !== null ? Math.min(1, (frame - data.doneFrame) / FINISH_EASE_FRAMES) : 0;
-  const settled = mix(base, AMBER_GLOW_RGB, finish);
+  const settled = mix(palette.arena, palette.accent, finish);
   const pulse = snap.flash * 0.6;
   return {color: mix(settled, WHITE, pulse), heat: Math.max(pulse, finish * (0.55 + 0.15 * Math.sin(frame * 0.2)))};
 };
@@ -78,15 +88,14 @@ const drawBody = (
   x: number,
   y: number,
   r: number,
-  hue: number,
+  c: Rgb,
   style: FramesFile['ballStyle'],
 ) => {
   if (r <= 0) return;
-  const c = paletteRgb(hue);
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   if (style === 'ring') {
-    ctx.fillStyle = rgba(c, 0.12);
+    ctx.fillStyle = rgba(c, 0.14);
     ctx.fill();
     ctx.strokeStyle = rgba(c, 0.95);
     ctx.lineWidth = Math.min(2.5, Math.max(1, r * 0.22));
@@ -99,16 +108,16 @@ const drawBody = (
     // Crisp inner core for a "lit from inside" look.
     ctx.beginPath();
     ctx.arc(x - r * 0.22, y - r * 0.22, r * 0.38, 0, TAU);
-    ctx.fillStyle = rgba(mix(c, WHITE, 0.75), 0.8);
+    ctx.fillStyle = rgba(mix(c, WHITE, 0.7), 0.8);
     ctx.fill();
   }
 };
 
 /** Gravity wells: soft halo, dashed influence ring, dark core with a bright rim. */
-const drawWells = (ctx: CanvasRenderingContext2D, wells: number[]) => {
+const drawWells = (ctx: CanvasRenderingContext2D, wells: number[], {lut}: Colors) => {
   for (let i = 0; i < wells.length; i += WELL_STRIDE) {
     const [x, y, core, reach, hue] = wells.slice(i, i + WELL_STRIDE);
-    const c = paletteRgb(hue);
+    const c = lutColor(lut, hue);
     const halo = ctx.createRadialGradient(x, y, core * 0.6, x, y, reach * 1.7);
     halo.addColorStop(0, rgba(c, 0.32));
     halo.addColorStop(1, rgba(c, 0));
@@ -127,7 +136,7 @@ const drawWells = (ctx: CanvasRenderingContext2D, wells: number[]) => {
 
     ctx.beginPath();
     ctx.arc(x, y, core, 0, TAU);
-    ctx.fillStyle = 'rgba(7, 9, 14, 0.92)';
+    ctx.fillStyle = 'rgba(7, 8, 12, 0.92)';
     ctx.fill();
     ctx.strokeStyle = rgba(c);
     ctx.lineWidth = 4;
@@ -139,17 +148,17 @@ const drawWells = (ctx: CanvasRenderingContext2D, wells: number[]) => {
   }
 };
 
-/** Thick strokes over the bodies: solid machine parts or glowing energy beams. */
-const drawBars = (ctx: CanvasRenderingContext2D, bars: number[]) => {
+/** Thick strokes over the bodies: solid machine parts or glowing energy beams in the accent colour. */
+const drawBars = (ctx: CanvasRenderingContext2D, bars: number[], {palette}: Colors) => {
   for (let i = 0; i < bars.length; i += BAR_STRIDE) {
-    const [x1, y1, x2, y2, width, kind, hue] = bars.slice(i, i + BAR_STRIDE);
+    const [x1, y1, x2, y2, width, kind] = bars.slice(i, i + BAR_STRIDE);
     const trace = () => {
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
     };
     if (kind === BAR_BEAM) {
-      const c = paletteRgb(hue);
+      const c = palette.accent;
       ctx.lineCap = 'round';
       trace();
       ctx.strokeStyle = rgba(c, 0.4);
@@ -164,15 +173,15 @@ const drawBars = (ctx: CanvasRenderingContext2D, bars: number[]) => {
       ctx.lineWidth = width * 0.38;
       ctx.stroke();
     } else {
-      // Machine part: thin ice rim around a dark steel body, so it reads as metal
-      // and doesn't bloom into a white slab.
+      // Machine part: thin light rim around a dark steel body, so it reads as
+      // metal and doesn't bloom into a white slab.
       ctx.lineCap = 'butt';
       trace();
-      ctx.strokeStyle = rgba(SOLID_ICE_RGB, 0.75);
+      ctx.strokeStyle = rgba(STEEL_RIM_RGB, 0.75);
       ctx.lineWidth = width;
       ctx.stroke();
       trace();
-      ctx.strokeStyle = 'rgb(28, 38, 56)';
+      ctx.strokeStyle = rgba(STEEL_RGB);
       ctx.lineWidth = Math.max(1, width - 5);
       ctx.stroke();
     }
@@ -180,12 +189,17 @@ const drawBars = (ctx: CanvasRenderingContext2D, bars: number[]) => {
   ctx.lineCap = 'round';
 };
 
-const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: number) => {
+const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: number, colors: Colors) => {
   const snap = data.frames[frame];
-  const {color: arena, heat} = arenaColor(data, snap, frame);
+  const {palette, lut} = colors;
+  const {color: arena, heat} = arenaColor(data, snap, frame, palette);
   ctx.save();
   ctx.clearRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
+  ctx.beginPath();
+  ctx.rect(0, SCENE_TOP, VIDEO_WIDTH, VIDEO_HEIGHT - SCENE_TOP);
+  ctx.clip();
   ctx.translate(ARENA_CENTER_X, ARENA_CENTER_Y);
+  ctx.scale(ARENA_VIEW_SCALE, ARENA_VIEW_SCALE);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -213,11 +227,11 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     for (const fx of [-c, c]) {
       ctx.beginPath();
       ctx.arc(fx, 0, 6, 0, TAU);
-      ctx.fillStyle = rgba(SOLID_ICE_RGB);
+      ctx.fillStyle = rgba(mix(palette.arena, WHITE, 0.6));
       ctx.fill();
       ctx.beginPath();
       ctx.arc(fx, 0, 15 + snap.flash * 14, 0, TAU);
-      ctx.strokeStyle = rgba(mix(ICE_RGB, AMBER_GLOW_RGB, snap.flash), 0.3 + snap.flash * 0.6);
+      ctx.strokeStyle = rgba(mix(palette.arena, palette.accent, snap.flash), 0.3 + snap.flash * 0.6);
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -228,45 +242,50 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     ctx.beginPath();
     ctx.moveTo(snap.segments[i], snap.segments[i + 1]);
     ctx.lineTo(snap.segments[i + 2], snap.segments[i + 3]);
-    ctx.strokeStyle = rgba(SOLID_ICE_RGB, 0.92);
+    ctx.strokeStyle = rgba(mix(palette.accent, WHITE, 0.35), 0.92);
     ctx.lineWidth = 9;
     ctx.stroke();
   }
 
   // --- Gravity wells -------------------------------------------------------------
-  if (snap.wells) drawWells(ctx, snap.wells);
+  if (snap.wells) drawWells(ctx, snap.wells, colors);
 
   // --- Persistent bodies (frozen packed circles) -------------------------------
   const p = data.persistent;
   const pCount = Math.min(snap.persistentCount, p.length / 4);
   for (let i = 0; i < pCount; i++) {
     const o = i * 4;
-    drawBody(ctx, p[o], p[o + 1], p[o + 2], p[o + 3], data.ballStyle);
+    drawBody(ctx, p[o], p[o + 1], p[o + 2], lutColor(lut, p[o + 3]), data.ballStyle);
   }
 
-  // --- Ghost trails -------------------------------------------------------------
+  // --- Ghost trails (tinted toward the palette's trail colour) ------------------
   const T = Math.min(data.trailFrames, frame);
   for (let k = T; k >= 1; k--) {
     const ghost = data.frames[frame - k].balls;
     const fade = 1 - k / (T + 1);
+    const tint = 0.55 * (1 - fade);
     for (let i = 0; i < ghost.length; i += 4) {
       ctx.beginPath();
       ctx.arc(ghost[i], ghost[i + 1], Math.max(1, ghost[i + 2] * (0.35 + 0.65 * fade)), 0, TAU);
-      ctx.fillStyle = rgba(paletteRgb(ghost[i + 3]), 0.4 * fade);
+      ctx.fillStyle = rgba(mix(lutColor(lut, ghost[i + 3]), palette.trail, tint), 0.42 * fade);
       ctx.fill();
     }
   }
 
   // --- Live bodies --------------------------------------------------------------
   const b = snap.balls;
-  for (let i = 0; i < b.length; i += 4) drawBody(ctx, b[i], b[i + 1], b[i + 2], b[i + 3], data.ballStyle);
+  for (let i = 0; i < b.length; i += 4) drawBody(ctx, b[i], b[i + 1], b[i + 2], lutColor(lut, b[i + 3]), data.ballStyle);
 
   // --- Beams, plates, rods (over the bodies) -------------------------------------
-  if (snap.bars) drawBars(ctx, snap.bars);
+  if (snap.bars) drawBars(ctx, snap.bars, colors);
   ctx.restore();
 };
 
-export const CanvasRenderer: React.FC<{data: FramesFile; frame: number}> = ({data, frame}) => {
+export const CanvasRenderer: React.FC<{data: FramesFile; frame: number; palette: PaletteId}> = ({
+  data,
+  frame,
+  palette,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -283,7 +302,8 @@ export const CanvasRenderer: React.FC<{data: FramesFile; frame: number}> = ({dat
     const sctx = scene.getContext('2d');
     if (!sctx) return;
 
-    drawScene(sctx, data, Math.max(0, Math.min(data.frames.length - 1, frame)));
+    const colors: Colors = {palette: PALETTES[palette], lut: bodyLut(palette)};
+    drawScene(sctx, data, Math.max(0, Math.min(data.frames.length - 1, frame)), colors);
 
     // Composite onto a transparent canvas: sharp pass, then additive wide + tight bloom.
     ctx.save();
@@ -293,13 +313,13 @@ export const CanvasRenderer: React.FC<{data: FramesFile; frame: number}> = ({dat
     ctx.drawImage(scene, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.75;
-    ctx.filter = 'blur(30px)';
+    ctx.filter = 'blur(28px)';
     ctx.drawImage(scene, 0, 0);
     ctx.globalAlpha = 0.6;
-    ctx.filter = 'blur(8px)';
+    ctx.filter = 'blur(7px)';
     ctx.drawImage(scene, 0, 0);
     ctx.restore();
-  }, [data, frame]);
+  }, [data, frame, palette]);
 
   return (
     <canvas

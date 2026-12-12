@@ -1,7 +1,7 @@
 # Physics Rules Compilation (Remotion)
 
 Deterministic 2D "rule" simulations, pre-baked at 240 Hz and rendered at 60 fps
-(1080x1920). Every clip in `src/clips.ts` is its own composition; the 16 listed in
+(1920x1080, 16:9). Every clip in `src/clips.ts` is its own composition; the 16 listed in
 `COMPILATION_ORDER` (16 x 30 s = 8:00) make up the `Compilation`.
 
 ```bash
@@ -28,15 +28,16 @@ Bake options: `--only id1,id2`, `--rule polygonMorph`, `--no-tune`.
 | 08 Press Cycle – each press stroke splits what it strikes | `hydraulicPress.ts` | `pressPeriod` |
 | 09 Slingshot – every close pass to a gravity node shifts colour | `gravityOrbital.ts` | `gravityStrength` |
 
-## Look & feel (`src/components/theme.ts`)
-Midnight background `#07090E` with a soft radial lift behind the arena; bodies are
-mapped onto a mint → cyan → ice → violet palette (baked hues are abstract, so the
-palette can change without re-baking); amber marks state changes (finish badge,
-finished arena). Fonts are Space Grotesk and JetBrains Mono, self-hosted in
-`public/fonts/` (SIL OFL 1.1) so renders work offline.
-
-`bake.ts` grid-searches each clip's pace parameter (coarse + fine pass) so the
-rule's natural end lands at ~22–26 s; set the parameter in `src/clips.ts` to pin it.
+## Look & feel
+- 16:9 landscape, 1920x1080 at 60 fps. Simulations run in a fixed world; the
+  renderer scales it by `ARENA_VIEW_SCALE` (0.88) under the headline.
+- Rich dark background `#07080C`, a single one-line headline per rule (white lead +
+  accent punch), no HUD overlay.
+- Per-clip palettes (`src/components/palettes.ts`): `ember`, `gold`, `crimson`,
+  `emerald`, `magenta`, `violet`, `sunset`, `aurora`, `citrus`, `glacier`. Each sets
+  body, arena, trail and accent colours; pick one per clip with `palette` in
+  `src/clips.ts`. Palettes apply at render time, so changing one never needs a re-bake.
+- Fonts: Space Grotesk + JetBrains Mono, self-hosted in `public/fonts/` (SIL OFL 1.1).
 
 ## Keeping high entity counts fast
 - Per-rule caps (`maxBalls`, `maxRays`, `maxCircles`) plus a global `MAX_BODIES_PER_FRAME`.

@@ -18,11 +18,8 @@ import {
 import {EventBuffer} from './common';
 
 export const SPIRAL_TRACK_RULE: RuleText = {
-  index: 6,
-  name: 'SPIRAL RUN',
-  line1: 'Every lap adds speed.',
-  line2: 'Endpoints spawn twins.',
-  doneLabel: 'CAP REACHED',
+  lead: 'Faster every lap,',
+  punch: 'twins at every end.',
 };
 
 export interface SpiralTrackParams {

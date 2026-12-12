@@ -1,8 +1,7 @@
 /**
- * Reusable stage for every clip: midnight background (#07090E) with a soft
- * radial lift behind the arena, the numbered rule header, the canvas
- * renderer, a telemetry panel fed by the baked snapshots, and frame-exact
- * collision audio.
+ * Reusable stage for every clip: rich dark background (#07080C) with a faint
+ * palette-tinted lift behind the arena, a single-line headline at the top,
+ * the canvas renderer and frame-exact collision audio. No HUD.
  *
  * Baked data is fetched from public/baked/<clipId>/ with delayRender so
  * Remotion waits for it before capturing any frame.
@@ -18,22 +17,13 @@ import {
   staticFile,
   useCurrentFrame,
 } from 'remotion';
-import {
-  ARENA_CENTER_X,
-  ARENA_CENTER_Y,
-  CLIP_FRAMES,
-  type EventsFile,
-  type FramesFile,
-  type HudEntry,
-  type RuleText,
-} from '../engine/types';
+import {ARENA_CENTER_X, ARENA_CENTER_Y, CLIP_FRAMES, type EventsFile, type FramesFile, type RuleText} from '../engine/types';
 import {CanvasRenderer} from './CanvasRenderer';
 import {CollisionAudio} from './CollisionAudio';
+import {cssRgb, PALETTES, type PaletteId, rgba} from './palettes';
 import {COLORS, FONTS} from './theme';
 
 const FADE_FRAMES = 12;
-const SIDE = 80;
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 interface Baked {
   frames: FramesFile;
@@ -76,143 +66,51 @@ const useBakedClip = (clipId: string): {data: Baked | null; error: string | null
   return {data, error};
 };
 
-const Backdrop: React.FC = () => (
-  <AbsoluteFill
-    style={{
-      backgroundColor: COLORS.background,
-      backgroundImage: [
-        // Edge vignette.
-        'radial-gradient(ellipse 115% 80% at 50% 54%, transparent 58%, rgba(2, 3, 6, 0.6) 100%)',
-        // Soft lift behind the arena.
-        `radial-gradient(circle 720px at ${ARENA_CENTER_X}px ${ARENA_CENTER_Y}px, rgba(34, 54, 88, 0.34) 0%, rgba(14, 21, 34, 0.16) 48%, transparent 78%)`,
-      ].join(', '),
-    }}
-  />
-);
-
-const RuleHeader: React.FC<{rule: RuleText; index?: number; total?: number}> = ({rule, index, total}) => (
-  <div style={{position: 'absolute', left: SIDE, right: SIDE, top: 132, textAlign: 'left'}}>
-    <div style={{display: 'flex', alignItems: 'center', gap: 18, fontFamily: FONTS.mono, fontSize: 25, letterSpacing: 5}}>
-      <span style={{color: COLORS.mint, fontWeight: 600}}>RULE {pad2(rule.index)}</span>
-      <span style={{width: 36, height: 1, background: COLORS.hairline}} />
-      <span style={{color: COLORS.textMuted}}>{rule.name}</span>
-      {index !== undefined && total !== undefined ? (
-        <span style={{marginLeft: 'auto', color: COLORS.textFaint, fontVariantNumeric: 'tabular-nums', letterSpacing: 2}}>
-          {pad2(index)} / {pad2(total)}
-        </span>
-      ) : null}
-    </div>
-    <div
-      style={{
-        marginTop: 30,
-        fontFamily: FONTS.display,
-        fontWeight: 700,
-        fontSize: 66,
-        lineHeight: 1.08,
-        letterSpacing: -1,
-      }}
-    >
-      <div style={{color: COLORS.text}}>{rule.line1}</div>
-      <div style={{color: COLORS.cyan}}>{rule.line2}</div>
-    </div>
-  </div>
-);
-
-const StatusPill: React.FC<{done: boolean; doneLabel: string}> = ({done, doneLabel}) => {
-  const color = done ? COLORS.amber : COLORS.mint;
+const Backdrop: React.FC<{palette: PaletteId}> = ({palette}) => {
+  const tint = PALETTES[palette].arena;
   return (
-    <div
+    <AbsoluteFill
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '8px 18px',
-        borderRadius: 999,
-        border: `1px solid ${done ? 'rgba(255, 181, 71, 0.6)' : 'rgba(94, 242, 194, 0.32)'}`,
-        background: done ? 'rgba(255, 181, 71, 0.13)' : 'rgba(94, 242, 194, 0.05)',
-        color,
-        fontFamily: FONTS.mono,
-        fontWeight: 600,
-        fontSize: 19,
-        letterSpacing: 4,
+        backgroundColor: COLORS.background,
+        backgroundImage: [
+          // Edge vignette.
+          'radial-gradient(ellipse 85% 95% at 50% 55%, transparent 60%, rgba(0, 0, 0, 0.55) 100%)',
+          // Faint palette-tinted lift behind the arena.
+          `radial-gradient(circle 560px at ${ARENA_CENTER_X}px ${ARENA_CENTER_Y}px, ${rgba(tint, 0.09)} 0%, ${rgba(tint, 0.03)} 50%, transparent 80%)`,
+        ].join(', '),
       }}
-    >
-      <span style={{width: 9, height: 9, borderRadius: 999, background: color}} />
-      {done ? doneLabel : 'RUNNING'}
-    </div>
+    />
   );
 };
 
-const Telemetry: React.FC<{entries: HudEntry[]; done: boolean; doneLabel: string}> = ({entries, done, doneLabel}) => (
+const Headline: React.FC<{rule: RuleText; palette: PaletteId}> = ({rule, palette}) => (
   <div
     style={{
       position: 'absolute',
-      left: SIDE,
-      right: SIDE,
-      top: 1606,
-      borderRadius: 22,
-      border: `1px solid ${COLORS.hairline}`,
-      background: COLORS.panel,
-      overflow: 'hidden',
+      left: 0,
+      right: 0,
+      top: 46,
+      textAlign: 'center',
+      whiteSpace: 'nowrap',
+      fontFamily: FONTS.display,
+      fontWeight: 700,
+      fontSize: 62,
+      lineHeight: 1.1,
+      letterSpacing: -1,
+      color: COLORS.text,
     }}
   >
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '16px 26px',
-        borderBottom: `1px solid ${COLORS.hairline}`,
-      }}
-    >
-      <span style={{fontFamily: FONTS.mono, fontSize: 19, letterSpacing: 5, color: COLORS.textFaint}}>TELEMETRY</span>
-      <StatusPill done={done} doneLabel={doneLabel} />
-    </div>
-    <div style={{display: 'grid', gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))`}}>
-      {entries.map((e, i) => (
-        <div
-          key={e.label}
-          style={{
-            padding: '20px 26px 24px',
-            borderLeft: i === 0 ? 'none' : `1px solid ${COLORS.hairline}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            minWidth: 0,
-          }}
-        >
-          <span style={{fontFamily: FONTS.mono, fontSize: 18, letterSpacing: 4, color: COLORS.textMuted, whiteSpace: 'nowrap'}}>
-            {e.label}
-          </span>
-          <span
-            style={{
-              fontFamily: FONTS.mono,
-              fontWeight: 600,
-              fontSize: e.value.length > 6 ? 36 : 50,
-              lineHeight: '58px',
-              color: e.accent ? COLORS.cyan : COLORS.text,
-              fontVariantNumeric: 'tabular-nums',
-              fontFeatureSettings: '"tnum" 1',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {e.value}
-          </span>
-        </div>
-      ))}
-    </div>
+    {rule.lead} <span style={{color: cssRgb(PALETTES[palette].accent)}}>{rule.punch}</span>
   </div>
 );
 
 export type SimulationStageProps = {
   clipId: string;
   rule: RuleText;
-  /** 1-based position in the compilation, shown as a small counter. */
-  index?: number;
-  total?: number;
+  palette: PaletteId;
 };
 
-export const SimulationStage: React.FC<SimulationStageProps> = ({clipId, rule, index, total}) => {
+export const SimulationStage: React.FC<SimulationStageProps> = ({clipId, rule, palette}) => {
   const frame = useCurrentFrame();
   const {data, error} = useBakedClip(clipId);
 
@@ -221,18 +119,16 @@ export const SimulationStage: React.FC<SimulationStageProps> = ({clipId, rule, i
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const snap = data ? data.frames.frames[Math.min(frame, data.frames.frames.length - 1)] : null;
 
   return (
     <AbsoluteFill>
-      <Backdrop />
+      <Backdrop palette={palette} />
       <AbsoluteFill style={{opacity}}>
-        {data ? <CanvasRenderer data={data.frames} frame={frame} /> : null}
-        <RuleHeader rule={rule} index={index} total={total} />
-        {snap ? <Telemetry entries={snap.hud} done={snap.done} doneLabel={rule.doneLabel} /> : null}
+        {data ? <CanvasRenderer data={data.frames} frame={frame} palette={palette} /> : null}
+        <Headline rule={rule} palette={palette} />
         {error ? (
           <div
-            style={{position: 'absolute', left: SIDE, right: SIDE, top: 900, color: COLORS.amber, fontFamily: FONTS.mono, fontSize: 30}}
+            style={{position: 'absolute', left: 80, right: 80, top: 520, color: '#FF6B6B', fontFamily: FONTS.mono, fontSize: 28}}
           >
             {error}
           </div>

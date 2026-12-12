@@ -11,14 +11,22 @@ export const VIDEO_FPS = 60;
 export const SIM_HZ = 240;
 /** Physics substeps per rendered frame (240 / 60 = 4). */
 export const SUBSTEPS_PER_FRAME = SIM_HZ / VIDEO_FPS;
-export const VIDEO_WIDTH = 1080;
-export const VIDEO_HEIGHT = 1920;
+/** Landscape 16:9. */
+export const VIDEO_WIDTH = 1920;
+export const VIDEO_HEIGHT = 1080;
 export const CLIP_SECONDS = 30;
 export const CLIP_FRAMES = CLIP_SECONDS * VIDEO_FPS;
 
-/** Where world origin (arena centre) lands on the 1080x1920 canvas. */
+/** Where world origin (arena centre) lands on the 1920x1080 canvas. */
 export const ARENA_CENTER_X = VIDEO_WIDTH / 2;
-export const ARENA_CENTER_Y = 1080;
+export const ARENA_CENTER_Y = 612;
+/**
+ * World px → screen px. Simulations run in a fixed world (arenas up to ~480 px
+ * radius); the renderer scales it so the arena fits under the headline at 16:9.
+ */
+export const ARENA_VIEW_SCALE = 0.88;
+/** Everything above this screen y belongs to the headline; the scene is clipped below it. */
+export const SCENE_TOP = 150;
 
 // ---------------------------------------------------------------------------
 // Frame snapshots (frames.json)
@@ -217,15 +225,8 @@ export type RuleId =
   | 'hydraulicPress'
   | 'gravityOrbital';
 
+/** One-line headline: `lead` in white, then `punch` in the clip's accent colour. */
 export interface RuleText {
-  /** Rule number shown as "RULE 01". */
-  index: number;
-  /** Short mechanic name shown next to the number, e.g. "VERTEX MORPH". */
-  name: string;
-  /** First line of the rule, neutral colour. */
-  line1: string;
-  /** Second line of the rule, accent colour. */
-  line2: string;
-  /** Badge text once the rule's end condition is met. */
-  doneLabel: 'COMPLETE' | 'CAP REACHED';
+  lead: string;
+  punch: string;
 }

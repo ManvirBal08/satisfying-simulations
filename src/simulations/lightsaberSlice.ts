@@ -21,11 +21,8 @@ import {
 import {EventBuffer, flattenBodies} from './common';
 
 export const LIGHTSABER_SLICE_RULE: RuleText = {
-  index: 7,
-  name: 'BEAM CUT',
-  line1: 'Touch the beam,',
-  line2: 'get cut in two.',
-  doneLabel: 'CAP REACHED',
+  lead: 'Touch the beam,',
+  punch: 'get cut in two.',
 };
 
 export interface LightsaberSliceParams {

@@ -27,11 +27,8 @@ import {
 import {EventBuffer, flattenBodies} from './common';
 
 export const SPLITTER_CRUSHER_RULE: RuleText = {
-  index: 2,
-  name: 'FISSION',
-  line1: 'Pinched or slipped out?',
-  line2: 'It becomes three.',
-  doneLabel: 'CAP REACHED',
+  lead: 'Pinched or escaped,',
+  punch: 'it becomes three.',
 };
 
 export interface SplitterCrusherParams {

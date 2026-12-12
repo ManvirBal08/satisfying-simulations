@@ -1,6 +1,6 @@
 /**
  * Registers every baked clip as its own composition (grouped by rule) and
- * sequences them all into one 8-minute "Compilation" (16 clips x 30 s at 60 fps).
+ * sequences them all into one 8-minute "Compilation" (16 clips x 30 s, 1920x1080 at 60 fps).
  */
 import React from 'react';
 import {Composition, Folder, Series} from 'remotion';
@@ -22,9 +22,9 @@ const RULE_FOLDERS: Record<RuleId, string> = {
 
 export const Compilation: React.FC = () => (
   <Series>
-    {COMPILATION_CLIPS.map((clip, i) => (
+    {COMPILATION_CLIPS.map((clip) => (
       <Series.Sequence key={clip.id} durationInFrames={CLIP_FRAMES} name={clip.id}>
-        <SimulationStage clipId={clip.id} rule={RULE_TEXT[clip.rule]} index={i + 1} total={COMPILATION_CLIPS.length} />
+        <SimulationStage clipId={clip.id} rule={RULE_TEXT[clip.rule]} palette={clip.palette} />
       </Series.Sequence>
     ))}
   </Series>
@@ -53,7 +53,7 @@ export const RemotionRoot: React.FC = () => {
               fps={VIDEO_FPS}
               width={VIDEO_WIDTH}
               height={VIDEO_HEIGHT}
-              defaultProps={{clipId: clip.id, rule: RULE_TEXT[clip.rule]}}
+              defaultProps={{clipId: clip.id, rule: RULE_TEXT[clip.rule], palette: clip.palette}}
             />
           ))}
         </Folder>

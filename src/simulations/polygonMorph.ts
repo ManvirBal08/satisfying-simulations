@@ -26,11 +26,8 @@ import {
 import {EventBuffer, flattenBodies, shapeName} from './common';
 
 export const POLYGON_MORPH_RULE: RuleText = {
-  index: 3,
-  name: 'VERTEX MORPH',
-  line1: 'Each wall impact',
-  line2: 'adds a vertex.',
-  doneLabel: 'COMPLETE',
+  lead: 'Every impact',
+  punch: 'adds a vertex.',
 };
 
 export interface PolygonMorphParams {
