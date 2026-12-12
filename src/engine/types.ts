@@ -178,10 +178,14 @@ export type RuleId =
   | 'spiralTrack';
 
 export interface RuleText {
-  /** Small header, e.g. "RULE #1". */
-  tag: string;
-  /** First line, rendered white. */
-  white: string;
-  /** Second line, rendered red. */
-  red: string;
+  /** Rule number shown as "RULE 01". */
+  index: number;
+  /** Short mechanic name shown next to the number, e.g. "VERTEX MORPH". */
+  name: string;
+  /** First line of the rule, neutral colour. */
+  line1: string;
+  /** Second line of the rule, accent colour. */
+  line2: string;
+  /** Badge text once the rule's end condition is met. */
+  doneLabel: 'COMPLETE' | 'CAP REACHED';
 }

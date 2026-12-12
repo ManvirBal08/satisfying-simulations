@@ -23,9 +23,11 @@ import {
 import {EventBuffer, flattenBodies, type HueBody} from './common';
 
 export const CIRCLE_PACKING_RULE: RuleText = {
-  tag: 'RULE #5',
-  white: 'Circles grow until they touch.',
-  red: 'Then they freeze forever.',
+  index: 5,
+  name: 'CONTACT LOCK',
+  line1: 'Discs expand until contact,',
+  line2: 'then lock in place.',
+  doneLabel: 'CAP REACHED',
 };
 
 export interface CirclePackingParams {
@@ -210,9 +212,9 @@ export const createCirclePacking = (
     segments: [],
     flash: r1(flash),
     hud: [
-      {label: 'CIRCLES', value: String(frozen.length + growing.length), accent: true},
-      {label: 'GROWING', value: String(growing.length)},
-      {label: 'FILLED', value: `${((frozenArea / (Math.PI * R * R)) * 100).toFixed(1)}%`},
+      {label: 'DISCS', value: String(frozen.length + growing.length), accent: true},
+      {label: 'EXPANDING', value: String(growing.length)},
+      {label: 'COVERAGE', value: `${((frozenArea / (Math.PI * R * R)) * 100).toFixed(1)}%`},
     ],
     done,
     persistentCount: frozen.length,

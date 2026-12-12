@@ -4,8 +4,9 @@
  * which is what makes Remotion's parallel, out-of-order rendering safe.
  *
  * Look: sharp scene pass + two additive blurred passes (bloom), ghost trails
- * pulled from the previous N snapshots, and an arena stroke that pulses on
- * every rule trigger.
+ * pulled from the previous N snapshots, and an arena stroke that warms toward
+ * amber on every rule trigger. The canvas is transparent so the stage's
+ * midnight background and vignette show through.
  */
 import React, {useLayoutEffect, useRef} from 'react';
 import {
@@ -16,11 +17,10 @@ import {
   VIDEO_HEIGHT,
   VIDEO_WIDTH,
 } from '../engine/types';
+import {AMBER_GLOW_RGB, ICE_RGB, mix, paletteRgb, rgba, type Rgb, SOLID_ICE_RGB} from './theme';
 
 const TAU = Math.PI * 2;
-const RED = '#ff2d3d';
-
-const hsl = (h: number, s: number, l: number, a = 1) => `hsla(${h}, ${s}%, ${l}%, ${a})`;
+const WHITE: Rgb = [255, 255, 255];
 
 const traceArena = (ctx: CanvasRenderingContext2D, snap: FrameSnapshot) => {
   const arena = snap.arena;
@@ -51,9 +51,56 @@ const traceArena = (ctx: CanvasRenderingContext2D, snap: FrameSnapshot) => {
   }
 };
 
+/** Frames over which the arena eases from brand colour to amber after the finish. */
+const FINISH_EASE_FRAMES = 20;
+
+/**
+ * Arena colour: brand hue leaning ice. Rule triggers pulse it toward white;
+ * amber is reserved for the state change at the finish.
+ */
+const arenaColor = (data: FramesFile, snap: FrameSnapshot, frame: number): {color: Rgb; heat: number} => {
+  const base = mix(paletteRgb(data.arenaHue), ICE_RGB, 0.35);
+  const finish =
+    snap.done && data.doneFrame !== null ? Math.min(1, (frame - data.doneFrame) / FINISH_EASE_FRAMES) : 0;
+  const settled = mix(base, AMBER_GLOW_RGB, finish);
+  const pulse = snap.flash * 0.6;
+  return {color: mix(settled, WHITE, pulse), heat: Math.max(pulse, finish * (0.55 + 0.15 * Math.sin(frame * 0.2)))};
+};
+
+const drawBody = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  hue: number,
+  style: FramesFile['ballStyle'],
+) => {
+  if (r <= 0) return;
+  const c = paletteRgb(hue);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  if (style === 'ring') {
+    ctx.fillStyle = rgba(c, 0.12);
+    ctx.fill();
+    ctx.strokeStyle = rgba(c, 0.95);
+    ctx.lineWidth = Math.min(2.5, Math.max(1, r * 0.22));
+    ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = rgba(c);
+  ctx.fill();
+  if (r >= 6) {
+    // Crisp inner core for a "lit from inside" look.
+    ctx.beginPath();
+    ctx.arc(x - r * 0.22, y - r * 0.22, r * 0.38, 0, TAU);
+    ctx.fillStyle = rgba(mix(c, WHITE, 0.75), 0.8);
+    ctx.fill();
+  }
+};
+
 const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: number) => {
   const snap = data.frames[frame];
-  const hue = data.arenaHue;
+  const {color: arena, heat} = arenaColor(data, snap, frame);
   ctx.save();
   ctx.clearRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
   ctx.translate(ARENA_CENTER_X, ARENA_CENTER_Y);
@@ -67,29 +114,28 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
       if (i === 0) ctx.moveTo(path[i], path[i + 1]);
       else ctx.lineTo(path[i], path[i + 1]);
     }
-    ctx.strokeStyle = hsl(hue, 90, 55 + snap.flash * 25, 0.55 + snap.flash * 0.35);
-    ctx.lineWidth = 4 + snap.flash * 3;
+    ctx.strokeStyle = rgba(arena, 0.42 + heat * 0.4);
+    ctx.lineWidth = 3 + heat * 2;
     ctx.stroke();
   }
 
   // --- Arena ------------------------------------------------------------------
   if (snap.arena.kind !== 'none') {
     traceArena(ctx, snap);
-    const doneGlow = snap.done ? 0.5 + 0.5 * Math.sin(frame * 0.25) : 0;
-    ctx.strokeStyle = hsl(hue, 100, 60 + snap.flash * 30 + doneGlow * 10);
-    ctx.lineWidth = 6 + snap.flash * 6 + doneGlow * 3;
+    ctx.strokeStyle = rgba(arena);
+    ctx.lineWidth = 5 + heat * 5;
     ctx.stroke();
   }
   if (snap.arena.kind === 'ellipse') {
     const c = Math.sqrt(snap.arena.a ** 2 - snap.arena.b ** 2);
     for (const fx of [-c, c]) {
       ctx.beginPath();
-      ctx.arc(fx, 0, 7, 0, TAU);
-      ctx.fillStyle = '#ffffff';
+      ctx.arc(fx, 0, 6, 0, TAU);
+      ctx.fillStyle = rgba(SOLID_ICE_RGB);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(fx, 0, 16 + snap.flash * 14, 0, TAU);
-      ctx.strokeStyle = `rgba(255,255,255,${0.25 + snap.flash * 0.6})`;
+      ctx.arc(fx, 0, 15 + snap.flash * 14, 0, TAU);
+      ctx.strokeStyle = rgba(mix(ICE_RGB, AMBER_GLOW_RGB, snap.flash), 0.3 + snap.flash * 0.6);
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -100,16 +146,17 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     ctx.beginPath();
     ctx.moveTo(snap.segments[i], snap.segments[i + 1]);
     ctx.lineTo(snap.segments[i + 2], snap.segments[i + 3]);
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 10;
+    ctx.strokeStyle = rgba(SOLID_ICE_RGB, 0.92);
+    ctx.lineWidth = 9;
     ctx.stroke();
   }
 
   // --- Persistent bodies (frozen packed circles) -------------------------------
-  const pCount = Math.min(snap.persistentCount, data.persistent.length / 4);
+  const p = data.persistent;
+  const pCount = Math.min(snap.persistentCount, p.length / 4);
   for (let i = 0; i < pCount; i++) {
     const o = i * 4;
-    drawBody(ctx, data.persistent[o], data.persistent[o + 1], data.persistent[o + 2], data.persistent[o + 3], data.ballStyle, 1);
+    drawBody(ctx, p[o], p[o + 1], p[o + 2], p[o + 3], data.ballStyle);
   }
 
   // --- Ghost trails -------------------------------------------------------------
@@ -117,53 +164,18 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
   for (let k = T; k >= 1; k--) {
     const ghost = data.frames[frame - k].balls;
     const fade = 1 - k / (T + 1);
-    ctx.globalAlpha = 0.45 * fade;
     for (let i = 0; i < ghost.length; i += 4) {
       ctx.beginPath();
       ctx.arc(ghost[i], ghost[i + 1], Math.max(1, ghost[i + 2] * (0.35 + 0.65 * fade)), 0, TAU);
-      ctx.fillStyle = hsl(ghost[i + 3], 100, 60);
+      ctx.fillStyle = rgba(paletteRgb(ghost[i + 3]), 0.4 * fade);
       ctx.fill();
     }
   }
-  ctx.globalAlpha = 1;
 
   // --- Live bodies --------------------------------------------------------------
   const b = snap.balls;
-  for (let i = 0; i < b.length; i += 4) {
-    drawBody(ctx, b[i], b[i + 1], b[i + 2], b[i + 3], data.ballStyle, 1);
-  }
+  for (let i = 0; i < b.length; i += 4) drawBody(ctx, b[i], b[i + 1], b[i + 2], b[i + 3], data.ballStyle);
   ctx.restore();
-};
-
-const drawBody = (
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  h: number,
-  style: FramesFile['ballStyle'],
-  alpha: number,
-) => {
-  if (r <= 0) return;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  if (style === 'ring') {
-    ctx.fillStyle = hsl(h, 100, 50, 0.16 * alpha);
-    ctx.fill();
-    ctx.strokeStyle = hsl(h, 100, 62, alpha);
-    ctx.lineWidth = Math.min(3, Math.max(1, r * 0.25));
-    ctx.stroke();
-    return;
-  }
-  ctx.fillStyle = hsl(h, 100, 60, alpha);
-  ctx.fill();
-  if (r >= 6) {
-    // Hot core for a "lit from inside" look.
-    ctx.beginPath();
-    ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.4, 0, TAU);
-    ctx.fillStyle = `rgba(255,255,255,${0.55 * alpha})`;
-    ctx.fill();
-  }
 };
 
 export const CanvasRenderer: React.FC<{data: FramesFile; frame: number}> = ({data, frame}) => {
@@ -172,9 +184,8 @@ export const CanvasRenderer: React.FC<{data: FramesFile; frame: number}> = ({dat
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
     if (!sceneRef.current) {
       sceneRef.current = document.createElement('canvas');
       sceneRef.current.width = VIDEO_WIDTH;
@@ -184,21 +195,19 @@ export const CanvasRenderer: React.FC<{data: FramesFile; frame: number}> = ({dat
     const sctx = scene.getContext('2d');
     if (!sctx) return;
 
-    const f = Math.max(0, Math.min(data.frames.length - 1, frame));
-    drawScene(sctx, data, f);
+    drawScene(sctx, data, Math.max(0, Math.min(data.frames.length - 1, frame)));
 
-    // Composite: sharp pass, then additive wide + tight bloom.
+    // Composite onto a transparent canvas: sharp pass, then additive wide + tight bloom.
     ctx.save();
+    ctx.clearRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
     ctx.globalCompositeOperation = 'source-over';
     ctx.filter = 'none';
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
     ctx.drawImage(scene, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.9;
-    ctx.filter = 'blur(28px)';
-    ctx.drawImage(scene, 0, 0);
     ctx.globalAlpha = 0.75;
+    ctx.filter = 'blur(30px)';
+    ctx.drawImage(scene, 0, 0);
+    ctx.globalAlpha = 0.6;
     ctx.filter = 'blur(8px)';
     ctx.drawImage(scene, 0, 0);
     ctx.restore();

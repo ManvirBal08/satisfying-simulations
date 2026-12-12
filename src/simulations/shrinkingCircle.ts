@@ -25,9 +25,11 @@ import {
 } from '../engine/types';
 
 export const SHRINKING_CIRCLE_RULE: RuleText = {
-  tag: 'RULE #1',
-  white: 'Every time a ball bounces,',
-  red: 'the circle shrinks.',
+  index: 1,
+  name: 'CONTRACTION',
+  line1: 'Each wall impact',
+  line2: 'tightens the ring.',
+  doneLabel: 'COMPLETE',
 };
 
 export interface ShrinkingCircleParams {
@@ -148,9 +150,9 @@ export const createShrinkingCircle = (
       segments: [],
       flash: r1(flash),
       hud: [
-        {label: 'BOUNCES', value: String(bounces)},
-        {label: 'RADIUS', value: `${Math.round(R)}px`, accent: true},
-        {label: 'SPEED', value: done ? '—' : `${Math.round(speed)}`},
+        {label: 'IMPACTS', value: String(bounces)},
+        {label: 'RADIUS PX', value: String(Math.round(R)), accent: true},
+        {label: 'VELOCITY', value: done ? '0' : String(Math.round(speed))},
       ],
       done,
       persistentCount: 0,

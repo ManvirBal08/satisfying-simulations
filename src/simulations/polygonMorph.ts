@@ -26,9 +26,11 @@ import {
 import {EventBuffer, flattenBodies, shapeName} from './common';
 
 export const POLYGON_MORPH_RULE: RuleText = {
-  tag: 'RULE #3',
-  white: 'Every bounce adds',
-  red: 'one more side.',
+  index: 3,
+  name: 'VERTEX MORPH',
+  line1: 'Each wall impact',
+  line2: 'adds a vertex.',
+  doneLabel: 'COMPLETE',
 };
 
 export interface PolygonMorphParams {
@@ -143,9 +145,9 @@ export const createPolygonMorph = (
     segments: [],
     flash: r1(flash),
     hud: [
-      {label: 'SIDES', value: String(sides), accent: true},
-      {label: 'SHAPE', value: done ? '≈ circle' : shapeName(sides)},
-      {label: 'BOUNCES', value: String(bounces)},
+      {label: 'VERTICES', value: String(sides), accent: true},
+      {label: 'POLYGON', value: done ? 'near-circle' : shapeName(sides)},
+      {label: 'IMPACTS', value: String(bounces)},
     ],
     done,
     persistentCount: 0,

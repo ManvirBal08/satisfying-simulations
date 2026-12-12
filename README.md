@@ -17,12 +17,19 @@ Bake options: `--only id1,id2`, `--rule polygonMorph`, `--no-tune`.
 
 | Rule | File | Tuned "pace" parameter |
 |---|---|---|
-| #1 Every bounce shrinks the circle | `shrinkingCircle.ts` | `shrinkPerBounce` |
-| #2 Crushed or escaped → splits into 3 | `splitterCrusher.ts` | `armOuter` |
-| #3 Every bounce adds a side (3/4 → 48) | `polygonMorph.ts` | `gravity` |
-| #4 Rays meet at a focus → 4 more launch | `ellipseFocus.ts` | `speedGrowth` |
-| #5 Circles grow until they touch, then freeze | `circlePacking.ts` | `spawnRate` |
-| #6 Lap → faster, end hit → split in two | `spiralTrack.ts` | `lapBoost` |
+| 01 Contraction – each wall impact tightens the ring | `shrinkingCircle.ts` | `shrinkPerBounce` |
+| 02 Fission – pinched or slipped out, it becomes three | `splitterCrusher.ts` | `armOuter` |
+| 03 Vertex Morph – each wall impact adds a vertex (3/4 → 48) | `polygonMorph.ts` | `gravity` |
+| 04 Focal Echo – rays reunite at a focus, four more join | `ellipseFocus.ts` | `speedGrowth` |
+| 05 Contact Lock – discs expand until contact, then lock | `circlePacking.ts` | `spawnRate` |
+| 06 Spiral Run – every lap adds speed, endpoints spawn twins | `spiralTrack.ts` | `lapBoost` |
+
+## Look & feel (`src/components/theme.ts`)
+Midnight background `#07090E` with a soft radial lift behind the arena; bodies are
+mapped onto a mint → cyan → ice → violet palette (baked hues are abstract, so the
+palette can change without re-baking); amber marks state changes (finish badge,
+finished arena). Fonts are Space Grotesk and JetBrains Mono, self-hosted in
+`public/fonts/` (SIL OFL 1.1) so renders work offline.
 
 `bake.ts` grid-searches each clip's pace parameter (coarse + fine pass) so the
 rule's natural end lands at ~22–26 s; set the parameter in `src/clips.ts` to pin it.

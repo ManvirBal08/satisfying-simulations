@@ -21,9 +21,11 @@ import {
 import {EventBuffer, flattenBodies} from './common';
 
 export const ELLIPSE_FOCUS_RULE: RuleText = {
-  tag: 'RULE #4',
-  white: 'Rays meet at a focus?',
-  red: '4 more rays launch.',
+  index: 4,
+  name: 'FOCAL ECHO',
+  line1: 'Rays reunite at a focus.',
+  line2: 'Four more join them.',
+  doneLabel: 'CAP REACHED',
 };
 
 export interface EllipseFocusParams {
@@ -197,9 +199,9 @@ export const createEllipseFocus = (
     segments: [],
     flash: r1(flash),
     hud: [
-      {label: 'RAYS', value: done ? `${rays.length} MAX` : String(rays.length), accent: true},
-      {label: 'CONVERGENCES', value: String(convergences)},
-      {label: 'BOUNCES', value: String(bounces)},
+      {label: 'RAYS', value: String(rays.length), accent: true},
+      {label: 'REUNIONS', value: String(convergences)},
+      {label: 'REFLECTIONS', value: String(bounces)},
     ],
     done,
     persistentCount: 0,

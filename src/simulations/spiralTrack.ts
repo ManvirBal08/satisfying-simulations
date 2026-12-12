@@ -18,9 +18,11 @@ import {
 import {EventBuffer} from './common';
 
 export const SPIRAL_TRACK_RULE: RuleText = {
-  tag: 'RULE #6',
-  white: 'Every lap makes it faster.',
-  red: 'Every end hit splits it in two.',
+  index: 6,
+  name: 'SPIRAL RUN',
+  line1: 'Every lap adds speed.',
+  line2: 'Endpoints spawn twins.',
+  doneLabel: 'CAP REACHED',
 };
 
 export interface SpiralTrackParams {
@@ -185,10 +187,10 @@ export const createSpiralTrack = (
       segments: [],
       flash: r1(flash),
       hud: [
-        {label: 'BALLS', value: done ? `${balls.length} MAX` : String(balls.length), accent: true},
+        {label: 'BODIES', value: String(balls.length), accent: true},
         {label: 'LAPS', value: String(laps)},
         {label: 'SPLITS', value: String(splits)},
-        {label: 'TOP SPEED', value: `${Math.round(top)}`},
+        {label: 'PEAK SPEED', value: String(Math.round(top))},
       ],
       done,
       persistentCount: 0,

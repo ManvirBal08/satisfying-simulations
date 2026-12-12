@@ -27,9 +27,11 @@ import {
 import {EventBuffer, flattenBodies} from './common';
 
 export const SPLITTER_CRUSHER_RULE: RuleText = {
-  tag: 'RULE #2',
-  white: 'Crushed or escaped?',
-  red: 'It splits into 3.',
+  index: 2,
+  name: 'FISSION',
+  line1: 'Pinched or slipped out?',
+  line2: 'It becomes three.',
+  doneLabel: 'CAP REACHED',
 };
 
 export interface SplitterCrusherParams {
@@ -243,9 +245,9 @@ export const createSplitterCrusher = (
       segments: segs,
       flash: r1(flash),
       hud: [
-        {label: 'BALLS', value: done ? `${balls.length} MAX` : String(balls.length), accent: true},
-        {label: 'ESCAPED', value: String(escaped)},
-        {label: 'CRUSHED', value: String(crushed)},
+        {label: 'BODIES', value: String(balls.length), accent: true},
+        {label: 'ESCAPES', value: String(escaped)},
+        {label: 'CRUSHES', value: String(crushed)},
       ],
       done,
       persistentCount: 0,
