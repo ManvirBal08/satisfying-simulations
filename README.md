@@ -2,8 +2,9 @@
 
 Deterministic 2D "rule" simulations, pre-baked at 240 Hz and rendered at 60 fps
 (1920x1080, 16:9). Every clip in `src/clips.ts` is its own composition; the 16 listed in
-`COMPILATION_ORDER` (16 x 30 s = 8:00, one clip per rule) make up the `Compilation`.
-The other variants (`-b`, `-c`) stay available as standalone compositions.
+`COMPILATION_ORDER` (16 x 30 s = 8:00) make up the `Compilation`: the best variant of
+each of the 16 rules, each in its own palette. The other variants stay available as
+standalone compositions (all 26 clips back to back would run 13:00).
 
 ```bash
 npm install

@@ -70,7 +70,7 @@ export const CLIPS: ClipSpec[] = [
   {id: 'ellipse-focus-b', rule: 'ellipseFocus', palette: 'gold', seed: 1010, params: {a: 480, b: 290, startRays: 8, hue: 30}},
   {id: 'circle-packing-b', rule: 'circlePacking', palette: 'crimson', seed: 1111, params: {hue: 330, growthRate: 70}},
   {id: 'spiral-track-b', rule: 'spiralTrack', palette: 'emerald', seed: 1212, params: {turns: 8, ballRadius: 11, hue: 140}},
-  {id: 'shrinking-circle-c', rule: 'shrinkingCircle', palette: 'citrus', seed: 1313, params: {ballCount: 3, ballRadius: 22, hue: 50}},
+  {id: 'shrinking-circle-c', rule: 'shrinkingCircle', palette: 'magenta', seed: 1313, params: {ballCount: 3, ballRadius: 22, hue: 50}},
   {id: 'splitter-crusher-c', rule: 'splitterCrusher', palette: 'violet', seed: 1414, params: {armOmega: 2.2, gravity: 1300, hue: 200}},
   {id: 'polygon-morph-c', rule: 'polygonMorph', palette: 'aurora', seed: 1515, params: {startSides: 4, targetSides: 48, ballCount: 1, ballRadius: 34, hue: 160}},
   {id: 'circle-packing-c', rule: 'circlePacking', palette: 'sunset', seed: 1616, params: {hue: 50, arenaRadius: 480, minClearance: 2}},
@@ -90,27 +90,27 @@ export const CLIPS: ClipSpec[] = [
 ];
 
 /**
- * Compilation running order: 16 x 30 s = 8:00, one clip of each of the 16
- * rules. No two neighbouring clips share a palette, and warm and cool
- * palettes alternate where possible.
+ * Compilation running order: 16 x 30 s = 8:00, the best variant of each of the
+ * 16 rules. Every clip has its own palette, warm and cool palettes alternate,
+ * and look-alike rules (packing / mitosis, the two gravity rules) are kept apart.
  */
 export const COMPILATION_ORDER: string[] = [
-  'shrinking-circle-a', // ember
-  'ellipse-focus-a', // aurora
+  'shrinking-circle-c', // magenta – three balls squeezed into a tiny ring
   'hydraulic-press-a', // foundry
   'pendulum-wave-a', // glacier
   'lightsaber-slice-a', // neon
+  'ring-escape-a', // candy
+  'ellipse-focus-b', // gold – wide ellipse, 8 starting rays
   'circle-packing-a', // emerald
-  'polygon-morph-a', // gold
+  'merge-balls-a', // crimson
+  'polygon-morph-c', // aurora – one big ball
+  'galton-board-a', // citrus
   'gravity-wells-a', // royal
   'cell-mitosis-a', // coral
-  'ring-escape-a', // candy
-  'galton-board-a', // citrus
   'spiral-track-a', // violet
-  'merge-balls-a', // crimson
-  'paint-reveal-a', // prism
   'gravity-orbital-a', // sunset
-  'splitter-crusher-a', // magenta
+  'paint-reveal-a', // prism
+  'splitter-crusher-b', // ember – two starting balls
 ];
 
 export const COMPILATION_CLIPS: ClipSpec[] = COMPILATION_ORDER.map((id) => {
