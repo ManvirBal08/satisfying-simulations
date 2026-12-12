@@ -211,36 +211,26 @@ const drawBars = (ctx: CanvasRenderingContext2D, bars: number[], {palette}: Colo
 
 /** Matte fill for the hidden canvas of a 'revealMask' clip. */
 const MATTE_RGB: Rgb = [16, 18, 24];
+/** Frames over which the last of the matte dissolves once a reveal completes. */
+const REVEAL_FINISH_FRAMES = 45;
 
 /**
  * 'revealMask' clips: a dark matte rectangle, with every persistent circle
  * visible on this frame cut out of it to show a left-to-right gradient through
- * the palette's body stops (the same mapping the orb's hue uses).
+ * the palette's body stops (the same mapping the orb's hue uses). Once the rule
+ * completes, whatever matte is left dissolves so the whole canvas shows.
  */
-const drawReveal = (ctx: CanvasRenderingContext2D, data: FramesFile, snap: FrameSnapshot, {palette}: Colors) => {
+const drawReveal = (
+  ctx: CanvasRenderingContext2D,
+  data: FramesFile,
+  snap: FrameSnapshot,
+  frame: number,
+  {palette}: Colors,
+) => {
   const arena = snap.arena;
   const rect = data.revealCanvas ?? (arena.kind === 'rect' ? {hw: arena.hw, hh: arena.hh} : {hw: 600, hh: 400});
   const {hw, hh} = rect;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-hw, -hh, hw * 2, hh * 2);
-  ctx.fillStyle = rgba(MATTE_RGB);
-  ctx.fill();
-  ctx.strokeStyle = rgba(WHITE, 0.07);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.clip();
-
-  const p = data.persistent;
-  const count = Math.min(snap.persistentCount, p.length / 4);
-  if (count > 0) {
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const o = i * 4;
-      ctx.moveTo(p[o] + p[o + 2], p[o + 1]);
-      ctx.arc(p[o], p[o + 1], p[o + 2], 0, TAU);
-    }
-    ctx.clip();
+  const paint = () => {
     const stops = palette.bodies;
     const across = ctx.createLinearGradient(-hw, 0, hw, 0);
     stops.forEach((c, i) => across.addColorStop(i / (stops.length - 1), rgba(c)));
@@ -253,6 +243,38 @@ const drawReveal = (ctx: CanvasRenderingContext2D, data: FramesFile, snap: Frame
     depth.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
     ctx.fillStyle = depth;
     ctx.fillRect(-hw, -hh, hw * 2, hh * 2);
+  };
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-hw, -hh, hw * 2, hh * 2);
+  ctx.fillStyle = rgba(MATTE_RGB);
+  ctx.fill();
+  ctx.strokeStyle = rgba(WHITE, 0.07);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.clip();
+
+  // After the finish: fade the full canvas in over the leftover matte (smoothstep).
+  const finish =
+    snap.done && data.doneFrame !== null ? Math.min(1, (frame - data.doneFrame) / REVEAL_FINISH_FRAMES) : 0;
+  if (finish > 0) {
+    ctx.globalAlpha = finish * finish * (3 - 2 * finish);
+    paint();
+    ctx.globalAlpha = 1;
+  }
+
+  const p = data.persistent;
+  const count = Math.min(snap.persistentCount, p.length / 4);
+  if (count > 0) {
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const o = i * 4;
+      ctx.moveTo(p[o] + p[o + 2], p[o + 1]);
+      ctx.arc(p[o], p[o + 1], p[o + 2], 0, TAU);
+    }
+    ctx.clip();
+    paint();
   }
   ctx.restore();
 };
@@ -285,7 +307,7 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
 
   // --- Hidden canvas (paint reveal) --------------------------------------------
   const reveal = data.persistentMode === 'revealMask';
-  if (reveal) drawReveal(ctx, data, snap, colors);
+  if (reveal) drawReveal(ctx, data, snap, frame, colors);
 
   // --- Arena ------------------------------------------------------------------
   if (snap.arena.kind !== 'none') {
