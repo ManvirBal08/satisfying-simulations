@@ -9,8 +9,9 @@
  * `minRadius` and still split on every touch.
  *
  * Hard cap: when the orb count reaches `maxBalls` the rule is complete and the
- * beam powers down (retracts into the hilt), so nothing touches it any more and
- * per-frame body counts stay bounded. The beam's spin rate sets the pace and
+ * beam powers down (retracts into the hilt): nothing splits any more, so
+ * per-frame body counts stay bounded, and the hilt turns solid so no orb ever
+ * passes through the saber. The beam's spin rate sets the pace and
  * is tuned at bake time.
  */
 import {type Body, capSpeed, circleSegment, clamp, collideInsideCircle, r1, rotationalVelocity, Rng} from '../engine/math';
@@ -76,6 +77,8 @@ const MIN_WALL_IMPACT = 120;
 /** Half-length of the hilt at the beam's centre (it cuts too). */
 const HILT_HALF = 34;
 const HILT_WIDTH = 22;
+/** Bounce off the (powered-down) saber once the cap is reached. */
+const SOLID_RESTITUTION = 0.5;
 
 interface Ball extends Body {
   hue: number;
@@ -154,9 +157,20 @@ export const createLightsaberSlice = (
         });
       }
 
-      // Once the beam has powered down nothing splits any more (the cap is reached).
-      const hit = !done ? circleSegment(b.x, b.y, b.r + halfW, ax, ay, bx, by) : null;
-      if (!hit) {
+      const hit = circleSegment(b.x, b.y, b.r + halfW, ax, ay, bx, by);
+      if (hit && done) {
+        // Cap reached: nothing splits any more, but nothing passes through the
+        // saber either – the retracting blade and the hilt are solid.
+        b.x += hit.nx * hit.depth;
+        b.y += hit.ny * hit.depth;
+        const w = rotationalVelocity(hit.cx, hit.cy, p.beamOmega);
+        const vn = (b.vx - w.x) * hit.nx + (b.vy - w.y) * hit.ny;
+        if (vn < 0) {
+          b.vx -= (1 + SOLID_RESTITUTION) * vn * hit.nx;
+          b.vy -= (1 + SOLID_RESTITUTION) * vn * hit.ny;
+        }
+      }
+      if (!hit || done) {
         capSpeed(b, p.maxSpeed);
         next.push(b);
         continue;
