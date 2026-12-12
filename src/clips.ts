@@ -5,6 +5,9 @@
 import type {RuleId, RuleText} from './engine/types';
 import {CIRCLE_PACKING_RULE} from './simulations/circlePacking';
 import {ELLIPSE_FOCUS_RULE} from './simulations/ellipseFocus';
+import {GRAVITY_ORBITAL_RULE} from './simulations/gravityOrbital';
+import {HYDRAULIC_PRESS_RULE} from './simulations/hydraulicPress';
+import {LIGHTSABER_SLICE_RULE} from './simulations/lightsaberSlice';
 import {POLYGON_MORPH_RULE} from './simulations/polygonMorph';
 import {SHRINKING_CIRCLE_RULE} from './simulations/shrinkingCircle';
 import {SPIRAL_TRACK_RULE} from './simulations/spiralTrack';
@@ -17,6 +20,9 @@ export const RULE_TEXT: Record<RuleId, RuleText> = {
   ellipseFocus: ELLIPSE_FOCUS_RULE,
   circlePacking: CIRCLE_PACKING_RULE,
   spiralTrack: SPIRAL_TRACK_RULE,
+  lightsaberSlice: LIGHTSABER_SLICE_RULE,
+  hydraulicPress: HYDRAULIC_PRESS_RULE,
+  gravityOrbital: GRAVITY_ORBITAL_RULE,
 };
 
 export interface ClipSpec {
@@ -31,8 +37,8 @@ export interface ClipSpec {
 }
 
 /**
- * Compilation order: 16 x 30 s = 8:00. Rules are interleaved so no two
- * neighbouring clips use the same rule.
+ * Every baked clip. Each one is registered as its own composition in Root.tsx;
+ * COMPILATION_ORDER below picks which ones make the 8-minute compilation.
  */
 export const CLIPS: ClipSpec[] = [
   {id: 'shrinking-circle-a', rule: 'shrinkingCircle', seed: 101, params: {ballCount: 1, hue: 190}},
@@ -51,4 +57,36 @@ export const CLIPS: ClipSpec[] = [
   {id: 'splitter-crusher-c', rule: 'splitterCrusher', seed: 1414, params: {armOmega: 2.2, gravity: 1300, hue: 200}},
   {id: 'polygon-morph-c', rule: 'polygonMorph', seed: 1515, params: {startSides: 4, targetSides: 48, ballCount: 1, ballRadius: 34, hue: 160}},
   {id: 'circle-packing-c', rule: 'circlePacking', seed: 1616, params: {hue: 50, arenaRadius: 480, minClearance: 2}},
+  {id: 'lightsaber-slice-a', rule: 'lightsaberSlice', seed: 1717, params: {hue: 150, beamHue: 275}},
+  {id: 'hydraulic-press-a', rule: 'hydraulicPress', seed: 1818, params: {hue: 200}},
+  {id: 'gravity-orbital-a', rule: 'gravityOrbital', seed: 1919, params: {hue: 170}},
 ];
+
+/**
+ * Compilation running order: 16 x 30 s = 8:00. Rules are interleaved so no
+ * two neighbouring clips use the same rule.
+ */
+export const COMPILATION_ORDER: string[] = [
+  'shrinking-circle-a',
+  'splitter-crusher-a',
+  'polygon-morph-a',
+  'ellipse-focus-a',
+  'circle-packing-a',
+  'spiral-track-a',
+  'lightsaber-slice-a',
+  'hydraulic-press-a',
+  'gravity-orbital-a',
+  'shrinking-circle-b',
+  'splitter-crusher-b',
+  'polygon-morph-b',
+  'ellipse-focus-b',
+  'circle-packing-b',
+  'spiral-track-b',
+  'polygon-morph-c',
+];
+
+export const COMPILATION_CLIPS: ClipSpec[] = COMPILATION_ORDER.map((id) => {
+  const clip = CLIPS.find((c) => c.id === id);
+  if (!clip) throw new Error(`COMPILATION_ORDER references unknown clip "${id}"`);
+  return clip;
+});

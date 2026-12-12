@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import {Composition, Folder, Series} from 'remotion';
-import {CLIPS, RULE_TEXT} from './clips';
+import {CLIPS, COMPILATION_CLIPS, RULE_TEXT} from './clips';
 import {SimulationStage} from './components/SimulationStage';
 import {CLIP_FRAMES, type RuleId, VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH} from './engine/types';
 
@@ -15,13 +15,16 @@ const RULE_FOLDERS: Record<RuleId, string> = {
   ellipseFocus: 'ellipse-focus',
   circlePacking: 'circle-packing',
   spiralTrack: 'spiral-track',
+  lightsaberSlice: 'lightsaber-slice',
+  hydraulicPress: 'hydraulic-press',
+  gravityOrbital: 'gravity-orbital',
 };
 
 export const Compilation: React.FC = () => (
   <Series>
-    {CLIPS.map((clip, i) => (
+    {COMPILATION_CLIPS.map((clip, i) => (
       <Series.Sequence key={clip.id} durationInFrames={CLIP_FRAMES} name={clip.id}>
-        <SimulationStage clipId={clip.id} rule={RULE_TEXT[clip.rule]} index={i + 1} total={CLIPS.length} />
+        <SimulationStage clipId={clip.id} rule={RULE_TEXT[clip.rule]} index={i + 1} total={COMPILATION_CLIPS.length} />
       </Series.Sequence>
     ))}
   </Series>
@@ -34,7 +37,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="Compilation"
         component={Compilation}
-        durationInFrames={CLIP_FRAMES * CLIPS.length}
+        durationInFrames={CLIP_FRAMES * COMPILATION_CLIPS.length}
         fps={VIDEO_FPS}
         width={VIDEO_WIDTH}
         height={VIDEO_HEIGHT}

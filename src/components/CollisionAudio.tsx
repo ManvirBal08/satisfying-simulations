@@ -17,6 +17,10 @@ const SFX_SECONDS: Record<string, number> = {
   converge: 0.8,
   freeze: 0.9,
   finish: 2.2,
+  slice: 0.35,
+  press: 0.7,
+  whoosh: 0.4,
+  clink: 0.3,
 };
 const NOTE_SECONDS = 0.7;
 

@@ -145,6 +145,34 @@ const effects: Record<EffectSfx, () => Float32Array> = {
     noise(out, 0.15, 3, 3, 0.05);
     return out;
   },
+  slice: () => {
+    // Bright electric zap: fast down-sweep over a buzzy top end.
+    const out = buffer(0.35);
+    sweep(out, 2400, 700, 0.8, 11);
+    sweep(out, 3600, 1800, 0.35, 16);
+    noise(out, 0.35, 22, 4, 0.7);
+    return out;
+  },
+  press: () => {
+    // Heavy hydraulic thud plus a short hiss.
+    const out = buffer(0.7);
+    sweep(out, 110, 38, 1, 7);
+    noise(out, 0.9, 10, 5, 0.08);
+    noise(out, 0.2, 6, 6, 0.9);
+    return out;
+  },
+  whoosh: () => {
+    const out = buffer(0.4);
+    noise(out, 0.8, 7, 7, 0.12);
+    sweep(out, 500, 1100, 0.25, 9);
+    return out;
+  },
+  clink: () => {
+    const out = buffer(0.3);
+    bell(out, 1760, 0, 0.7, 14);
+    bell(out, 2637, 0, 0.35, 16);
+    return out;
+  },
 };
 
 for (const [name, make] of Object.entries(effects)) writeWav(name, make());

@@ -12,10 +12,13 @@ import React, {useLayoutEffect, useRef} from 'react';
 import {
   ARENA_CENTER_X,
   ARENA_CENTER_Y,
+  BAR_BEAM,
+  BAR_STRIDE,
   type FrameSnapshot,
   type FramesFile,
   VIDEO_HEIGHT,
   VIDEO_WIDTH,
+  WELL_STRIDE,
 } from '../engine/types';
 import {AMBER_GLOW_RGB, ICE_RGB, mix, paletteRgb, rgba, type Rgb, SOLID_ICE_RGB} from './theme';
 
@@ -45,6 +48,9 @@ const traceArena = (ctx: CanvasRenderingContext2D, snap: FrameSnapshot) => {
       break;
     case 'ellipse':
       ctx.ellipse(0, 0, arena.a, arena.b, 0, 0, TAU);
+      break;
+    case 'rect':
+      ctx.roundRect(-arena.hw, -arena.hh, arena.hw * 2, arena.hh * 2, 18);
       break;
     case 'none':
       break;
@@ -96,6 +102,82 @@ const drawBody = (
     ctx.fillStyle = rgba(mix(c, WHITE, 0.75), 0.8);
     ctx.fill();
   }
+};
+
+/** Gravity wells: soft halo, dashed influence ring, dark core with a bright rim. */
+const drawWells = (ctx: CanvasRenderingContext2D, wells: number[]) => {
+  for (let i = 0; i < wells.length; i += WELL_STRIDE) {
+    const [x, y, core, reach, hue] = wells.slice(i, i + WELL_STRIDE);
+    const c = paletteRgb(hue);
+    const halo = ctx.createRadialGradient(x, y, core * 0.6, x, y, reach * 1.7);
+    halo.addColorStop(0, rgba(c, 0.32));
+    halo.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, reach * 1.7, 0, TAU);
+    ctx.fill();
+
+    ctx.setLineDash([6, 12]);
+    ctx.beginPath();
+    ctx.arc(x, y, reach, 0, TAU);
+    ctx.strokeStyle = rgba(c, 0.35);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(x, y, core, 0, TAU);
+    ctx.fillStyle = 'rgba(7, 9, 14, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = rgba(c);
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, TAU);
+    ctx.fillStyle = rgba(mix(c, WHITE, 0.8));
+    ctx.fill();
+  }
+};
+
+/** Thick strokes over the bodies: solid machine parts or glowing energy beams. */
+const drawBars = (ctx: CanvasRenderingContext2D, bars: number[]) => {
+  for (let i = 0; i < bars.length; i += BAR_STRIDE) {
+    const [x1, y1, x2, y2, width, kind, hue] = bars.slice(i, i + BAR_STRIDE);
+    const trace = () => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    };
+    if (kind === BAR_BEAM) {
+      const c = paletteRgb(hue);
+      ctx.lineCap = 'round';
+      trace();
+      ctx.strokeStyle = rgba(c, 0.4);
+      ctx.lineWidth = width * 2.4;
+      ctx.stroke();
+      trace();
+      ctx.strokeStyle = rgba(c);
+      ctx.lineWidth = width;
+      ctx.stroke();
+      trace();
+      ctx.strokeStyle = rgba(mix(c, WHITE, 0.88));
+      ctx.lineWidth = width * 0.38;
+      ctx.stroke();
+    } else {
+      // Machine part: thin ice rim around a dark steel body, so it reads as metal
+      // and doesn't bloom into a white slab.
+      ctx.lineCap = 'butt';
+      trace();
+      ctx.strokeStyle = rgba(SOLID_ICE_RGB, 0.75);
+      ctx.lineWidth = width;
+      ctx.stroke();
+      trace();
+      ctx.strokeStyle = 'rgb(28, 38, 56)';
+      ctx.lineWidth = Math.max(1, width - 5);
+      ctx.stroke();
+    }
+  }
+  ctx.lineCap = 'round';
 };
 
 const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: number) => {
@@ -151,6 +233,9 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     ctx.stroke();
   }
 
+  // --- Gravity wells -------------------------------------------------------------
+  if (snap.wells) drawWells(ctx, snap.wells);
+
   // --- Persistent bodies (frozen packed circles) -------------------------------
   const p = data.persistent;
   const pCount = Math.min(snap.persistentCount, p.length / 4);
@@ -175,6 +260,9 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
   // --- Live bodies --------------------------------------------------------------
   const b = snap.balls;
   for (let i = 0; i < b.length; i += 4) drawBody(ctx, b[i], b[i + 1], b[i + 2], b[i + 3], data.ballStyle);
+
+  // --- Beams, plates, rods (over the bodies) -------------------------------------
+  if (snap.bars) drawBars(ctx, snap.bars);
   ctx.restore();
 };
 

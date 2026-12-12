@@ -20,6 +20,9 @@ import {fileURLToPath} from 'node:url';
 import {CLIPS, type ClipSpec} from '../clips';
 import {createCirclePacking} from '../simulations/circlePacking';
 import {createEllipseFocus} from '../simulations/ellipseFocus';
+import {createGravityOrbital} from '../simulations/gravityOrbital';
+import {createHydraulicPress} from '../simulations/hydraulicPress';
+import {createLightsaberSlice} from '../simulations/lightsaberSlice';
 import {createPolygonMorph} from '../simulations/polygonMorph';
 import {createShrinkingCircle} from '../simulations/shrinkingCircle';
 import {createSpiralTrack} from '../simulations/spiralTrack';
@@ -81,6 +84,18 @@ const RULES: Record<RuleId, RuleEntry> = {
   spiralTrack: {
     create: createSpiralTrack,
     tune: {param: 'lapBoost', min: 1.0, max: 1.4, scale: 'linear', target: 24},
+  },
+  lightsaberSlice: {
+    create: createLightsaberSlice,
+    tune: {param: 'sliceCooldown', min: 0.3, max: 5, scale: 'log', target: 23},
+  },
+  hydraulicPress: {
+    create: createHydraulicPress,
+    tune: {param: 'pressPeriod', min: 0.6, max: 4.5, scale: 'linear', target: 23},
+  },
+  gravityOrbital: {
+    create: createGravityOrbital,
+    tune: {param: 'gravityStrength', min: 2e6, max: 2e8, scale: 'log', target: 24},
   },
 };
 

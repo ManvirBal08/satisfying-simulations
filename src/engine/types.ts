@@ -45,7 +45,22 @@ export type ArenaShape =
       a: number;
       b: number;
     }
+  | {
+      kind: 'rect';
+      /** Half-width and half-height in px (centred on the arena origin). */
+      hw: number;
+      hh: number;
+    }
   | {kind: 'none'};
+
+/** Stride of FrameSnapshot.bars entries: [x1, y1, x2, y2, width, kind, hue]. */
+export const BAR_STRIDE = 7;
+/** Bar kinds: a solid machine part, or a glowing energy beam. */
+export const BAR_SOLID = 0;
+export const BAR_BEAM = 1;
+
+/** Stride of FrameSnapshot.wells entries: [x, y, coreRadius, influenceRadius, hue]. */
+export const WELL_STRIDE = 5;
 
 export type BallStyle = 'solid' | 'ring';
 
@@ -73,6 +88,13 @@ export interface FrameSnapshot {
    * instead of being repeated in every frame's `balls` array.
    */
   persistentCount: number;
+  /**
+   * Optional thick strokes drawn over the bodies, flat [x1, y1, x2, y2, width, kind, hue]
+   * (see BAR_STRIDE / BAR_SOLID / BAR_BEAM): saber beams, press plates, piston rods.
+   */
+  bars?: number[];
+  /** Optional gravity wells, flat [x, y, coreRadius, influenceRadius, hue] (see WELL_STRIDE). */
+  wells?: number[];
 }
 
 export interface FramesFile {
@@ -104,7 +126,18 @@ export interface FramesFile {
 /** Pentatonic notes note_00..note_14 plus one-shot effects. */
 export const NOTE_COUNT = 15;
 export type NoteSfx = `note_${string}`;
-export type EffectSfx = 'split' | 'escape' | 'crush' | 'morph' | 'finish' | 'converge' | 'freeze';
+export type EffectSfx =
+  | 'split'
+  | 'escape'
+  | 'crush'
+  | 'morph'
+  | 'finish'
+  | 'converge'
+  | 'freeze'
+  | 'slice'
+  | 'press'
+  | 'whoosh'
+  | 'clink';
 export type SfxName = NoteSfx | EffectSfx;
 
 export const EFFECT_SFX: EffectSfx[] = [
@@ -115,6 +148,10 @@ export const EFFECT_SFX: EffectSfx[] = [
   'finish',
   'converge',
   'freeze',
+  'slice',
+  'press',
+  'whoosh',
+  'clink',
 ];
 
 export const noteSfx = (index: number): NoteSfx => {
@@ -175,7 +212,10 @@ export type RuleId =
   | 'polygonMorph'
   | 'ellipseFocus'
   | 'circlePacking'
-  | 'spiralTrack';
+  | 'spiralTrack'
+  | 'lightsaberSlice'
+  | 'hydraulicPress'
+  | 'gravityOrbital';
 
 export interface RuleText {
   /** Rule number shown as "RULE 01". */
