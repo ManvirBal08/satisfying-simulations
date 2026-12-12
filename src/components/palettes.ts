@@ -86,6 +86,49 @@ export const PALETTES = {
     trail: hex('#3FD8F5'),
     accent: hex('#5EF2C2'),
   },
+  /** Neon red beam over amber / white orbs (lightsaber). */
+  neon: {
+    bodies: [hex('#FFB000'), hex('#FFC93C'), hex('#FFE3A1'), hex('#FFF8EC')],
+    arena: hex('#FF3B5C'),
+    trail: hex('#FF8C00'),
+    accent: hex('#FF1E3C'),
+  },
+  /** Industrial orange with gold sparks (hydraulic press). Hue 0-90 = orange, 180-270 = gold. */
+  foundry: {
+    bodies: [hex('#FF6A00'), hex('#FF8C1A'), hex('#FFC233'), hex('#FFE066')],
+    arena: hex('#FF7A1A'),
+    trail: hex('#D9480F'),
+    accent: hex('#FFC233'),
+  },
+  /** Coral / peach (cell mitosis). */
+  coral: {
+    bodies: [hex('#FF6F61'), hex('#FF8A80'), hex('#FFA987'), hex('#FFCBA4')],
+    arena: hex('#FF9E80'),
+    trail: hex('#FF6F61'),
+    accent: hex('#FFB997'),
+  },
+  /** Violet and gold (gravity wells). Hue 0-90 = violet, 180-270 = gold. */
+  royal: {
+    bodies: [hex('#8B5CF6'), hex('#B794F6'), hex('#FFC53D'), hex('#FFDF85')],
+    arena: hex('#A78BFA'),
+    trail: hex('#7C3AED'),
+    accent: hex('#FFC53D'),
+  },
+  /** Full spectrum (paint reveal): stops are also the hidden canvas gradient, left to right. */
+  prism: {
+    bodies: [
+      hex('#FF3B30'),
+      hex('#FF9500'),
+      hex('#FFCC00'),
+      hex('#34C759'),
+      hex('#00C7BE'),
+      hex('#007AFF'),
+      hex('#AF52DE'),
+    ],
+    arena: hex('#E8ECF4'),
+    trail: hex('#FFFFFF'),
+    accent: hex('#FF9500'),
+  },
 } satisfies Record<string, Palette>;
 
 export type PaletteId = keyof typeof PALETTES;

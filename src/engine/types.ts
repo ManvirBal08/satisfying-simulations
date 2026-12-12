@@ -70,7 +70,14 @@ export const BAR_BEAM = 1;
 /** Stride of FrameSnapshot.wells entries: [x, y, coreRadius, influenceRadius, hue]. */
 export const WELL_STRIDE = 5;
 
-export type BallStyle = 'solid' | 'ring';
+/** 'solid' glowing ball, 'ring' outlined disc (packing), 'cell' membrane + nucleus (mitosis). */
+export type BallStyle = 'solid' | 'ring' | 'cell';
+
+/**
+ * How FramesFile.persistent is drawn: 'bodies' (default) as frozen balls, or
+ * 'revealMask' as circles cut out of a dark matte to expose a gradient canvas.
+ */
+export type PersistentMode = 'bodies' | 'revealMask';
 
 export interface HudEntry {
   label: string;
@@ -124,6 +131,12 @@ export interface FramesFile {
   persistent: number[];
   /** Static polylines (flat [x0, y0, x1, y1, ...]) drawn under the balls, e.g. a track. */
   staticPaths: number[][];
+  /** Optional, default 'bodies'. Only written when a simulation sets it. */
+  persistentMode?: PersistentMode;
+  /** revealMask only: half-size of the hidden canvas rectangle (centred on the arena). */
+  revealCanvas?: {hw: number; hh: number};
+  /** Optional bloom strength multiplier, default 1. Only written when a simulation sets it. */
+  bloom?: number;
   frames: FrameSnapshot[];
 }
 
@@ -212,6 +225,9 @@ export interface Simulation {
   /** Optional: preferred ghost-trail length in frames. */
   readonly trailFrames?: number;
   readonly ballStyle?: BallStyle;
+  readonly persistentMode?: PersistentMode;
+  readonly revealCanvas?: {hw: number; hh: number};
+  readonly bloom?: number;
 }
 
 export type RuleId =
@@ -223,7 +239,10 @@ export type RuleId =
   | 'spiralTrack'
   | 'lightsaberSlice'
   | 'hydraulicPress'
-  | 'gravityOrbital';
+  | 'gravityOrbital'
+  | 'cellMitosis'
+  | 'gravityWells'
+  | 'paintReveal';
 
 /** One-line headline: `lead` in white, then `punch` in the clip's accent colour. */
 export interface RuleText {

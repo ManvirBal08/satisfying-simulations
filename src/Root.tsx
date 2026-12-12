@@ -18,6 +18,9 @@ const RULE_FOLDERS: Record<RuleId, string> = {
   lightsaberSlice: 'lightsaber-slice',
   hydraulicPress: 'hydraulic-press',
   gravityOrbital: 'gravity-orbital',
+  cellMitosis: 'cell-mitosis',
+  gravityWells: 'gravity-wells',
+  paintReveal: 'paint-reveal',
 };
 
 export const Compilation: React.FC = () => (

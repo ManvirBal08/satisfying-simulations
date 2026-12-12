@@ -7,7 +7,10 @@
  * Look: sharp scene pass + two additive blurred passes (bloom), ghost trails
  * pulled from the previous N snapshots and tinted toward the palette's trail
  * colour, and an arena stroke that pulses white on rule triggers and eases to
- * the palette accent once the rule completes. World coordinates are scaled by
+ * the palette accent once the rule completes. Bodies draw as glowing balls,
+ * outlined rings (packing) or membrane cells (mitosis); a 'revealMask' clip
+ * instead uses its persistent circles to cut a dark matte away from a
+ * gradient canvas. World coordinates are scaled by
  * ARENA_VIEW_SCALE and clipped below SCENE_TOP so the headline stays clean.
  * The canvas is transparent so the stage background shows through.
  */
@@ -102,6 +105,23 @@ const drawBody = (
     ctx.stroke();
     return;
   }
+  if (style === 'cell') {
+    // Translucent cytoplasm that thickens toward the membrane, then a nucleus.
+    const body = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+    body.addColorStop(0, rgba(c, 0.1));
+    body.addColorStop(0.7, rgba(c, 0.2));
+    body.addColorStop(1, rgba(c, 0.42));
+    ctx.fillStyle = body;
+    ctx.fill();
+    ctx.strokeStyle = rgba(mix(c, WHITE, 0.25), 0.95);
+    ctx.lineWidth = Math.min(3.5, Math.max(1.5, r * 0.08));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + r * 0.08, y - r * 0.06, r * 0.3, 0, TAU);
+    ctx.fillStyle = rgba(mix(c, WHITE, 0.45), 0.9);
+    ctx.fill();
+    return;
+  }
   ctx.fillStyle = rgba(c);
   ctx.fill();
   if (r >= 6) {
@@ -189,6 +209,54 @@ const drawBars = (ctx: CanvasRenderingContext2D, bars: number[], {palette}: Colo
   ctx.lineCap = 'round';
 };
 
+/** Matte fill for the hidden canvas of a 'revealMask' clip. */
+const MATTE_RGB: Rgb = [16, 18, 24];
+
+/**
+ * 'revealMask' clips: a dark matte rectangle, with every persistent circle
+ * visible on this frame cut out of it to show a left-to-right gradient through
+ * the palette's body stops (the same mapping the orb's hue uses).
+ */
+const drawReveal = (ctx: CanvasRenderingContext2D, data: FramesFile, snap: FrameSnapshot, {palette}: Colors) => {
+  const arena = snap.arena;
+  const rect = data.revealCanvas ?? (arena.kind === 'rect' ? {hw: arena.hw, hh: arena.hh} : {hw: 600, hh: 400});
+  const {hw, hh} = rect;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-hw, -hh, hw * 2, hh * 2);
+  ctx.fillStyle = rgba(MATTE_RGB);
+  ctx.fill();
+  ctx.strokeStyle = rgba(WHITE, 0.07);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.clip();
+
+  const p = data.persistent;
+  const count = Math.min(snap.persistentCount, p.length / 4);
+  if (count > 0) {
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const o = i * 4;
+      ctx.moveTo(p[o] + p[o + 2], p[o + 1]);
+      ctx.arc(p[o], p[o + 1], p[o + 2], 0, TAU);
+    }
+    ctx.clip();
+    const stops = palette.bodies;
+    const across = ctx.createLinearGradient(-hw, 0, hw, 0);
+    stops.forEach((c, i) => across.addColorStop(i / (stops.length - 1), rgba(c)));
+    ctx.fillStyle = across;
+    ctx.fillRect(-hw, -hh, hw * 2, hh * 2);
+    // Gentle top-light / bottom-shade so the canvas has depth.
+    const depth = ctx.createLinearGradient(0, -hh, 0, hh);
+    depth.addColorStop(0, rgba(WHITE, 0.16));
+    depth.addColorStop(0.45, rgba(WHITE, 0));
+    depth.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+    ctx.fillStyle = depth;
+    ctx.fillRect(-hw, -hh, hw * 2, hh * 2);
+  }
+  ctx.restore();
+};
+
 const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: number, colors: Colors) => {
   const snap = data.frames[frame];
   const {palette, lut} = colors;
@@ -214,6 +282,10 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     ctx.lineWidth = 3 + heat * 2;
     ctx.stroke();
   }
+
+  // --- Hidden canvas (paint reveal) --------------------------------------------
+  const reveal = data.persistentMode === 'revealMask';
+  if (reveal) drawReveal(ctx, data, snap, colors);
 
   // --- Arena ------------------------------------------------------------------
   if (snap.arena.kind !== 'none') {
@@ -252,7 +324,7 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
 
   // --- Persistent bodies (frozen packed circles) -------------------------------
   const p = data.persistent;
-  const pCount = Math.min(snap.persistentCount, p.length / 4);
+  const pCount = reveal ? 0 : Math.min(snap.persistentCount, p.length / 4);
   for (let i = 0; i < pCount; i++) {
     const o = i * 4;
     drawBody(ctx, p[o], p[o + 1], p[o + 2], lutColor(lut, p[o + 3]), data.ballStyle);
@@ -272,9 +344,12 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     }
   }
 
-  // --- Live bodies --------------------------------------------------------------
+  // --- Live bodies (a revealing orb glows near-white over its own colour) ---------
   const b = snap.balls;
-  for (let i = 0; i < b.length; i += 4) drawBody(ctx, b[i], b[i + 1], b[i + 2], lutColor(lut, b[i + 3]), data.ballStyle);
+  for (let i = 0; i < b.length; i += 4) {
+    const c = lutColor(lut, b[i + 3]);
+    drawBody(ctx, b[i], b[i + 1], b[i + 2], reveal ? mix(c, WHITE, 0.6) : c, data.ballStyle);
+  }
 
   // --- Beams, plates, rods (over the bodies) -------------------------------------
   if (snap.bars) drawBars(ctx, snap.bars, colors);
@@ -312,10 +387,11 @@ export const CanvasRenderer: React.FC<{data: FramesFile; frame: number; palette:
     ctx.filter = 'none';
     ctx.drawImage(scene, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.75;
+    const bloom = data.bloom ?? 1;
+    ctx.globalAlpha = 0.75 * bloom;
     ctx.filter = 'blur(28px)';
     ctx.drawImage(scene, 0, 0);
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = 0.6 * bloom;
     ctx.filter = 'blur(7px)';
     ctx.drawImage(scene, 0, 0);
     ctx.restore();

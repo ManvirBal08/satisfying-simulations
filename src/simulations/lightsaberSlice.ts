@@ -1,5 +1,5 @@
 /**
- * Rule 07 – Beam Cut: "Touch the beam, get cut in two."
+ * Rule 07 – Beam Cut: "Every slice splits the orb in two."
  *
  * Glowing balls fall and bounce inside a circular arena while a double-bladed
  * energy beam rotates through the centre. The beam is not solid: any ball it
@@ -21,8 +21,8 @@ import {
 import {EventBuffer, flattenBodies} from './common';
 
 export const LIGHTSABER_SLICE_RULE: RuleText = {
-  lead: 'Touch the beam,',
-  punch: 'get cut in two.',
+  lead: 'Every slice',
+  punch: 'splits the orb in two.',
 };
 
 export interface LightsaberSliceParams {

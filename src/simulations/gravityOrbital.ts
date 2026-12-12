@@ -45,6 +45,24 @@ export interface GravityOrbitalParams {
   targetPasses: number;
   maxSpeed: number;
   hue: number;
+  /**
+   * 0 (default): nodes wander on Lissajous paths. > 0: nodes instead circle the
+   * centre like a binary star at this mean radius (px), evenly spaced in angle.
+   */
+  binaryRadius: number;
+  /** Binary mode: orbital angular speed of the nodes (rad/s). */
+  binaryOmega: number;
+  /** Binary mode: how much the orbit radius breathes in and out (fraction of binaryRadius). */
+  binaryBreath: number;
+  /** Binary mode: angular speed of the breathing (rad/s). */
+  binaryBreathOmega: number;
+  /** 1 (default): node cores are solid discs balls bounce off. 0: balls swing straight through. */
+  solidCores: number;
+  /**
+   * 1 (default): balls collide with each other. 0: collisionless test bodies –
+   * collisions thermalise the swarm, which then settles into the wells.
+   */
+  ballCollisions: number;
 }
 
 export const GRAVITY_ORBITAL_DEFAULTS: GravityOrbitalParams = {
@@ -63,6 +81,12 @@ export const GRAVITY_ORBITAL_DEFAULTS: GravityOrbitalParams = {
   targetPasses: 360,
   maxSpeed: 1700,
   hue: 170,
+  binaryRadius: 0,
+  binaryOmega: 0.55,
+  binaryBreath: 0.35,
+  binaryBreathOmega: 0.23,
+  solidCores: 1,
+  ballCollisions: 1,
 };
 
 interface Ball extends Body {
@@ -115,7 +139,7 @@ export const createGravityOrbital = (
     py: rng.angle(),
     hue: p.hue + k * 90,
   }));
-  const placeNodes = () => {
+  const placeLissajous = () => {
     for (const n of nodes) {
       n.x = p.nodeAmplitude * Math.sin(n.wx * t + n.px);
       n.y = p.nodeAmplitude * 0.85 * Math.sin(n.wy * t + n.py);
@@ -123,6 +147,26 @@ export const createGravityOrbital = (
       n.vy = p.nodeAmplitude * 0.85 * n.wy * Math.cos(n.wy * t + n.py);
     }
   };
+  /** Binary-star mode: nodes share one orbit, evenly spaced, with a breathing radius. */
+  const binaryPhase = nodes.length > 0 ? nodes[0].px : 0;
+  const binaryBreathPhase = nodes.length > 0 ? nodes[0].py : 0;
+  const placeBinary = () => {
+    const w = p.binaryOmega;
+    const bw = p.binaryBreathOmega;
+    const rho = p.binaryRadius * (1 + p.binaryBreath * Math.sin(bw * t + binaryBreathPhase));
+    const rhoDot = p.binaryRadius * p.binaryBreath * bw * Math.cos(bw * t + binaryBreathPhase);
+    for (let k = 0; k < nodes.length; k++) {
+      const n = nodes[k];
+      const a = w * t + binaryPhase + (k * 2 * Math.PI) / nodes.length;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      n.x = rho * c;
+      n.y = rho * sn;
+      n.vx = rhoDot * c - rho * w * sn;
+      n.vy = rhoDot * sn + rho * w * c;
+    }
+  };
+  const placeNodes = p.binaryRadius > 0 ? placeBinary : placeLissajous;
   placeNodes();
 
   const balls: Ball[] = [];
@@ -172,7 +216,7 @@ export const createGravityOrbital = (
         const dy = b.y - n.y;
         const d = Math.hypot(dx, dy) || 1e-6;
         const minD = p.coreRadius + b.r;
-        if (d < minD) {
+        if (p.solidCores && d < minD) {
           b.x = n.x + (dx / d) * minD;
           b.y = n.y + (dy / d) * minD;
           const impact = reflect(b, dx / d, dy / d, 1, n.vx, n.vy);
@@ -203,12 +247,14 @@ export const createGravityOrbital = (
       if (wall > 400) ev.push({t, sfx: 'whoosh', volume: clamp(wall / 3000, 0.1, 0.35), priority: 1});
     }
 
-    collideAllBodies(balls, p.ballRadius * 2 + 2, (a, c, impact) => {
-      collisions++;
-      a.hue += p.passHueShift * 0.5;
-      c.hue += p.passHueShift * 0.5;
-      ev.push({t, sfx: 'clink', volume: clamp(impact / 1800, 0.15, 0.6), priority: 1.2});
-    });
+    if (p.ballCollisions) {
+      collideAllBodies(balls, p.ballRadius * 2 + 2, (a, c, impact) => {
+        collisions++;
+        a.hue += p.passHueShift * 0.5;
+        c.hue += p.passHueShift * 0.5;
+        ev.push({t, sfx: 'clink', volume: clamp(impact / 1800, 0.15, 0.6), priority: 1.2});
+      });
+    }
 
     for (const b of balls) peakSpeed = Math.max(peakSpeed, Math.hypot(b.vx, b.vy));
   };

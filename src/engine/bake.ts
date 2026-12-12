@@ -18,11 +18,14 @@ import {mkdirSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CLIPS, type ClipSpec} from '../clips';
+import {createCellMitosis} from '../simulations/cellMitosis';
 import {createCirclePacking} from '../simulations/circlePacking';
 import {createEllipseFocus} from '../simulations/ellipseFocus';
 import {createGravityOrbital} from '../simulations/gravityOrbital';
+import {createGravityWells} from '../simulations/gravityWells';
 import {createHydraulicPress} from '../simulations/hydraulicPress';
 import {createLightsaberSlice} from '../simulations/lightsaberSlice';
+import {createPaintReveal} from '../simulations/paintReveal';
 import {createPolygonMorph} from '../simulations/polygonMorph';
 import {createShrinkingCircle} from '../simulations/shrinkingCircle';
 import {createSpiralTrack} from '../simulations/spiralTrack';
@@ -96,6 +99,18 @@ const RULES: Record<RuleId, RuleEntry> = {
   gravityOrbital: {
     create: createGravityOrbital,
     tune: {param: 'gravityStrength', min: 2e6, max: 2e8, scale: 'log', target: 24},
+  },
+  cellMitosis: {
+    create: createCellMitosis,
+    tune: {param: 'divisionPeriod', min: 1.2, max: 6, scale: 'log', target: 24},
+  },
+  gravityWells: {
+    create: createGravityWells,
+    tune: {param: 'gravityStrength', min: 2e6, max: 2e8, scale: 'log', target: 24},
+  },
+  paintReveal: {
+    create: createPaintReveal,
+    tune: {param: 'orbSpeed', min: 300, max: 6000, scale: 'log', target: 25},
   },
 };
 
@@ -253,6 +268,10 @@ const bakeClip = (clip: ClipSpec, tune: boolean) => {
     ballStyle: sim.ballStyle ?? 'solid',
     persistent: sim.persistent?.() ?? [],
     staticPaths: sim.staticPaths?.() ?? [],
+    // Optional render hints: only written when a simulation sets them, so older clips' JSON is unchanged.
+    ...(sim.persistentMode !== undefined && {persistentMode: sim.persistentMode}),
+    ...(sim.revealCanvas !== undefined && {revealCanvas: sim.revealCanvas}),
+    ...(sim.bloom !== undefined && {bloom: sim.bloom}),
     frames,
   };
   const events = toAudioEvents(raw);

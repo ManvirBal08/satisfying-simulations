@@ -1,9 +1,9 @@
 /**
- * Rule 08 – Press Cycle: "Each press stroke splits what it strikes."
+ * Rule 08 – Press Cycle: "Crushed balls burst into three."
  *
- * Multi-coloured balls pile up in a rectangular chamber. A hydraulic plate
- * cycles: rest → slam down → dwell → retract. Any ball the plate strikes while
- * descending is split into three smaller pieces sprayed sideways; balls
+ * Balls pile up in a rectangular chamber. A hydraulic plate cycles from the
+ * top: rest → slam down → dwell → retract. Any ball the plate strikes while
+ * descending bursts into three smaller sparks sprayed sideways; balls
  * already at the minimum size are launched instead. Population is capped at
  * `maxBalls` (at the cap, struck balls are launched rather than split).
  *
@@ -23,8 +23,8 @@ import {
 import {collideAllBodies, EventBuffer, flattenBodies} from './common';
 
 export const HYDRAULIC_PRESS_RULE: RuleText = {
-  lead: 'Every stroke',
-  punch: 'splits what it strikes.',
+  lead: 'Crushed balls',
+  punch: 'burst into three.',
 };
 
 export interface HydraulicPressParams {
@@ -53,6 +53,13 @@ export interface HydraulicPressParams {
   maxBalls: number;
   maxSpeed: number;
   hue: number;
+  /** Hue step between the starting balls. */
+  startHueStep: number;
+  /**
+   * Hue of burst sparks. Negative: inherit the parent's hue (±40 per piece);
+   * otherwise every piece gets sparkHue + k*30 (k = -1, 0, 1).
+   */
+  sparkHue: number;
 }
 
 export const HYDRAULIC_PRESS_DEFAULTS: HydraulicPressParams = {
@@ -74,6 +81,8 @@ export const HYDRAULIC_PRESS_DEFAULTS: HydraulicPressParams = {
   maxBalls: 180,
   maxSpeed: 2400,
   hue: 200,
+  startHueStep: 45,
+  sparkHue: -1,
 };
 
 /** Fractions of the cycle: hold at rest, slam, dwell at the bottom, then retract. */
@@ -122,7 +131,7 @@ export const createHydraulicPress = (
       vx: rng.range(-250, 250),
       vy: rng.range(-200, 100),
       r: p.ballRadius,
-      hue: p.hue + i * 45,
+      hue: p.hue + i * p.startHueStep,
       cooldown: 0,
     });
   }
@@ -211,7 +220,7 @@ export const createHydraulicPress = (
                 vx: b.vx + k * p.launchSpeed * rng.range(0.7, 1.1),
                 vy: plateVy + rng.range(150, 450),
                 r: childR,
-                hue: b.hue + k * 40,
+                hue: p.sparkHue < 0 ? b.hue + k * 40 : p.sparkHue + k * 30,
                 cooldown: STRIKE_COOLDOWN,
               });
             }
