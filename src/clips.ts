@@ -77,7 +77,7 @@ export const CLIPS: ClipSpec[] = [
   {id: 'lightsaber-slice-a', rule: 'lightsaberSlice', palette: 'neon', seed: 1717, params: {hue: 150, beamHue: 275}},
   // One big orange ball (foundry hue 0); every crush shifts pieces 40° toward gold.
   // The finish is ~5.6 press periods in, so the period is set directly (no tuning run).
-  {id: 'hydraulic-press-a', rule: 'hydraulicPress', palette: 'foundry', seed: 1818, params: {hue: 0, pressPeriod: 4.1}},
+  {id: 'hydraulic-press-a', rule: 'hydraulicPress', palette: 'foundry', seed: 1818, params: {hue: 0, pressPeriod: 2.7}},
   {id: 'gravity-orbital-a', rule: 'gravityOrbital', palette: 'sunset', seed: 1919, params: {hue: 170}},
   {id: 'cell-mitosis-a', rule: 'cellMitosis', palette: 'coral', seed: 2020, params: {hue: 20}},
   {id: 'gravity-wells-a', rule: 'gravityWells', palette: 'royal', seed: 2121, params: {hue: 190}},

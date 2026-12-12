@@ -26,7 +26,7 @@ Bake options: `--only id1,id2`, `--rule polygonMorph`, `--no-tune`.
 | 05 Contact Lock – discs expand until contact, then lock | `circlePacking.ts` | `spawnRate` |
 | 06 Spiral Run – every lap adds speed, endpoints spawn twins | `spiralTrack.ts` | `lapBoost` |
 | 07 Beam Cut – any touch of the blade or hilt splits the orb in two (1 → 256, then power-down) | `lightsaberSlice.ts` | `beamOmega` |
-| 08 Press Cycle – the plate slams to the floor; every ball it crushes bursts into three (1 → 729) | `hydraulicPress.ts` | fixed `pressPeriod` |
+| 08 Press Cycle – the plate slams to the floor; every ball it crushes bursts into three (1 → 2187, a slam every 2.7 s) | `hydraulicPress.ts` | fixed `pressPeriod` |
 | 09 Slingshot – every close pass to a gravity node shifts colour | `gravityOrbital.ts` | `gravityStrength` |
 | 10 Mitosis – every cell divides until the dish is full (1 → 256) | `cellMitosis.ts` | `divisionPeriod` |
 | 11 Twin Wells – a binary pair of gravity wells bends every path | `gravityWells.ts` | `gravityStrength` |
@@ -69,7 +69,8 @@ Notes on the newer rules:
 - Fonts: Space Grotesk + JetBrains Mono, self-hosted in `public/fonts/` (SIL OFL 1.1).
 
 ## Keeping high entity counts fast
-- Per-rule caps (`maxBalls`, `maxRays`, `maxCircles`) plus a global `MAX_BODIES_PER_FRAME`.
+- Per-rule caps (`maxBalls`, `maxRays`, `maxCircles`) plus a global `MAX_BODIES_PER_FRAME`
+  (2200, sized for the press's final 2187 pieces).
 - Crowded rules (press, orbital) resolve ball-vs-ball contacts with a uniform-grid
   broad-phase (`collideAllBodies` in `src/simulations/common.ts`); merge finds
   touching pairs with the same grid (`forEachNearbyPair`).

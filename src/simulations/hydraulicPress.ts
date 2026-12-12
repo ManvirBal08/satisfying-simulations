@@ -64,26 +64,26 @@ export const HYDRAULIC_PRESS_DEFAULTS: HydraulicPressParams = {
   ballRadius: 64,
   splitScale: 0.7,
   gravity: 1500,
-  pressPeriod: 3.6,
+  pressPeriod: 2.7,
   restDepth: 150,
   plateThickness: 34,
   burstUp: 900,
   burstSide: 340,
   wallRestitution: 0.6,
   ballRestitution: 0.5,
-  maxBalls: 729,
+  maxBalls: 2187,
   maxSpeed: 2400,
   hue: 0,
   burstHueStep: 30,
 };
 
-/** Fractions of the cycle: hold at rest, slam, dwell on the floor, then retract. */
-const PHASE_SLAM_START = 0.3;
-const PHASE_SLAM_END = 0.45;
-const PHASE_DWELL_END = 0.52;
+/** Fractions of the cycle: a short hold at rest, slam, dwell on the floor, then retract. */
+const PHASE_SLAM_START = 0.16;
+const PHASE_SLAM_END = 0.34;
+const PHASE_DWELL_END = 0.4;
 const MIN_WALL_IMPACT = 260;
 /** Seconds into the clip of the first slam. */
-const FIRST_SLAM = 1.2;
+const FIRST_SLAM = 0.9;
 
 interface Ball extends Body {
   hue: number;

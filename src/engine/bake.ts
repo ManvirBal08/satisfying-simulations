@@ -149,7 +149,7 @@ const EFFECT_GAP_FRAMES = 6;
 /** Hard ceiling on <Audio> tags per clip; Remotion mixes each one at render time. */
 const MAX_EVENTS_PER_CLIP = 360;
 /** Safety ceiling on bodies written per frame (sims enforce their own lower caps). */
-const MAX_BODIES_PER_FRAME = 1500;
+const MAX_BODIES_PER_FRAME = 2200;
 
 // ---------------------------------------------------------------------------
 // Tuning
