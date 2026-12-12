@@ -114,6 +114,13 @@ export const PALETTES = {
     trail: hex('#7C3AED'),
     accent: hex('#FFC53D'),
   },
+  /** Pink, apricot, mint and lilac (ring escape). */
+  candy: {
+    bodies: [hex('#FF6FAE'), hex('#FFB26B'), hex('#6FF2C4'), hex('#B69CFF')],
+    arena: hex('#FF9CC9'),
+    trail: hex('#FF6FAE'),
+    accent: hex('#6FF2C4'),
+  },
   /** Full spectrum (paint reveal): stops are also the hidden canvas gradient, left to right. */
   prism: {
     bodies: [

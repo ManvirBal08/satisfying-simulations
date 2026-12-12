@@ -200,6 +200,24 @@ export const createPaintReveal = (seed: number, params: Partial<PaintRevealParam
     orb.vx = Math.cos(best) * p.orbSpeed;
     orb.vy = Math.sin(best) * p.orbSpeed;
     bounces++;
+
+    // Every sound happens on a wall contact: a note per bounce, a chime when
+    // this bounce is the first since another 10% of the canvas was revealed,
+    // and the finish on the first bounce past the target.
+    const coverage = coveredCount / covered.length;
+    if (!done && coverage >= p.targetCoverage) {
+      done = true;
+      flash = 1;
+      ev.push({t, sfx: 'finish', volume: 1, priority: 10});
+      return;
+    }
+    const tenth = Math.floor(coverage * 10);
+    if (tenth > milestone) {
+      milestone = tenth;
+      flash = Math.max(flash, 0.5);
+      ev.push({t, sfx: 'converge', volume: clamp(0.45 + tenth * 0.05, 0.5, 0.9), priority: 4});
+      return;
+    }
     const xf = (orb.x + cw) / (2 * cw);
     const yf = (orb.y + ch) / (2 * ch);
     ev.push({t, sfx: noteSfx(Math.round(xf * (NOTE_COUNT - 1) * 0.7 + (1 - yf) * 4)), volume: 0.6, priority: 2});
@@ -226,21 +244,8 @@ export const createPaintReveal = (seed: number, params: Partial<PaintRevealParam
       orb.y = 2 * (-hh + r) - orb.y;
       sy = -1;
     }
-    if (sx !== 0 || sy !== 0) bounce(sx, sy);
     tryStamp();
-
-    const coverage = coveredCount / covered.length;
-    const tenth = Math.floor(coverage * 10);
-    if (tenth > milestone) {
-      milestone = tenth;
-      flash = Math.max(flash, 0.5);
-      ev.push({t, sfx: 'converge', volume: clamp(0.45 + tenth * 0.05, 0.5, 0.9), priority: 4});
-    }
-    if (!done && coverage >= p.targetCoverage) {
-      done = true;
-      flash = 1;
-      ev.push({t, sfx: 'finish', volume: 1, priority: 10});
-    }
+    if (sx !== 0 || sy !== 0) bounce(sx, sy);
   };
 
   const snapshot = (): FrameSnapshot => ({

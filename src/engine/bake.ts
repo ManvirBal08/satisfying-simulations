@@ -21,12 +21,16 @@ import {CLIPS, type ClipSpec} from '../clips';
 import {createCellMitosis} from '../simulations/cellMitosis';
 import {createCirclePacking} from '../simulations/circlePacking';
 import {createEllipseFocus} from '../simulations/ellipseFocus';
+import {createGaltonBoard} from '../simulations/galtonBoard';
 import {createGravityOrbital} from '../simulations/gravityOrbital';
 import {createGravityWells} from '../simulations/gravityWells';
 import {createHydraulicPress} from '../simulations/hydraulicPress';
 import {createLightsaberSlice} from '../simulations/lightsaberSlice';
+import {createMergeBalls} from '../simulations/mergeBalls';
 import {createPaintReveal} from '../simulations/paintReveal';
+import {createPendulumWave} from '../simulations/pendulumWave';
 import {createPolygonMorph} from '../simulations/polygonMorph';
+import {createRingEscape} from '../simulations/ringEscape';
 import {createShrinkingCircle} from '../simulations/shrinkingCircle';
 import {createSpiralTrack} from '../simulations/spiralTrack';
 import {createSplitterCrusher} from '../simulations/splitterCrusher';
@@ -90,7 +94,7 @@ const RULES: Record<RuleId, RuleEntry> = {
   },
   lightsaberSlice: {
     create: createLightsaberSlice,
-    tune: {param: 'sliceCooldown', min: 0.3, max: 5, scale: 'log', target: 23},
+    tune: {param: 'beamOmega', min: 0.3, max: 1.2, scale: 'log', target: 24},
   },
   hydraulicPress: {
     create: createHydraulicPress,
@@ -111,6 +115,22 @@ const RULES: Record<RuleId, RuleEntry> = {
   paintReveal: {
     create: createPaintReveal,
     tune: {param: 'orbSpeed', min: 300, max: 6000, scale: 'log', target: 25},
+  },
+  pendulumWave: {
+    create: createPendulumWave,
+    tune: {param: 'cycleSeconds', min: 10, max: 29, scale: 'linear', target: 24},
+  },
+  galtonBoard: {
+    create: createGaltonBoard,
+    tune: {param: 'spawnRate', min: 3, max: 40, scale: 'log', target: 24},
+  },
+  mergeBalls: {
+    create: createMergeBalls,
+    tune: {param: 'speed', min: 15, max: 120, scale: 'log', target: 24},
+  },
+  ringEscape: {
+    create: createRingEscape,
+    tune: {param: 'speed', min: 150, max: 400, scale: 'log', target: 24},
   },
 };
 

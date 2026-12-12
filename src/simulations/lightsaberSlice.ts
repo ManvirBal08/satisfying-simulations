@@ -1,12 +1,17 @@
 /**
  * Rule 07 – Beam Cut: "Every slice splits the orb in two."
  *
- * Glowing balls fall and bounce inside a circular arena while a double-bladed
- * energy beam rotates through the centre. The beam is not solid: any ball it
- * touches (outside its cooldown) is sliced into two smaller pieces pushed apart
- * along the blade's normal. Pieces already too small to cut (their halves
- * would fall below `minRadius`) are deflected instead, as is everything once
- * the hard cap `maxBalls` is reached, so per-frame body counts stay bounded.
+ * Glowing orbs fall and bounce inside a circular arena while a double-bladed
+ * energy beam rotates through the centre. ANY contact with the beam (blade or
+ * hilt) slices the orb into two halves, one on each side of the blade, pushed
+ * apart and carried along with the blade so they are clear of it. There is no
+ * immunity and nothing is deflected: pieces keep shrinking down to
+ * `minRadius` and still split on every touch.
+ *
+ * Hard cap: when the orb count reaches `maxBalls` the rule is complete and the
+ * beam powers down (retracts into the hilt), so nothing touches it any more and
+ * per-frame body counts stay bounded. The beam's spin rate sets the pace and
+ * is tuned at bake time.
  */
 import {type Body, capSpeed, circleSegment, clamp, collideInsideCircle, r1, rotationalVelocity, Rng} from '../engine/math';
 import {
@@ -29,12 +34,12 @@ export interface LightsaberSliceParams {
   arenaRadius: number;
   startBalls: number;
   ballRadius: number;
-  /** Balls whose halves would be smaller than this are deflected, not cut. */
+  /** Pieces never get smaller than this (they still split). */
   minRadius: number;
   /** Piece radius = parent radius * splitScale (≈1/√2 keeps total area). */
   splitScale: number;
   gravity: number;
-  /** Beam angular speed (rad/s). */
+  /** Beam angular speed (rad/s) – tuned at bake time (sets the pace). */
   beamOmega: number;
   /** Half-length of the double-bladed beam as a fraction of the arena radius. */
   beamReach: number;
@@ -42,8 +47,8 @@ export interface LightsaberSliceParams {
   beamHue: number;
   /** Separation speed given to the two halves (px/s). */
   sliceKick: number;
-  /** Seconds a fresh piece is immune to the beam – tuned at bake time (sets the pace). */
-  sliceCooldown: number;
+  /** Seconds the beam takes to retract once the cap is reached. */
+  powerDownSeconds: number;
   maxBalls: number;
   maxSpeed: number;
   hue: number;
@@ -51,27 +56,29 @@ export interface LightsaberSliceParams {
 
 export const LIGHTSABER_SLICE_DEFAULTS: LightsaberSliceParams = {
   arenaRadius: 460,
-  startBalls: 4,
-  ballRadius: 30,
+  startBalls: 1,
+  ballRadius: 46,
   minRadius: 4.5,
   splitScale: 0.74,
-  gravity: 520,
-  beamOmega: 1.2,
+  gravity: 150,
+  beamOmega: 0.8,
   beamReach: 0.94,
   beamWidth: 14,
   beamHue: 275,
-  sliceKick: 320,
-  sliceCooldown: 0.45,
-  maxBalls: 220,
+  sliceKick: 260,
+  powerDownSeconds: 0.6,
+  maxBalls: 256,
   maxSpeed: 1800,
   hue: 150,
 };
 
 const MIN_WALL_IMPACT = 120;
+/** Half-length of the hilt at the beam's centre (it cuts too). */
+const HILT_HALF = 34;
+const HILT_WIDTH = 22;
 
 interface Ball extends Body {
   hue: number;
-  cooldown: number;
 }
 
 export const createLightsaberSlice = (
@@ -82,20 +89,20 @@ export const createLightsaberSlice = (
   const rng = new Rng(seed);
   const dt = 1 / SIM_HZ;
   const R = p.arenaRadius;
-  const L = R * p.beamReach;
+  const fullReach = R * p.beamReach;
   const ev = new EventBuffer();
 
   let t = 0;
   let angle = rng.angle();
   let flash = 0;
   let slices = 0;
-  let deflects = 0;
   let done = false;
+  let doneAt = 0;
   let balls: Ball[] = [];
 
   for (let i = 0; i < p.startBalls; i++) {
     const a = rng.angle();
-    const d = rng.range(R * 0.25, R * 0.6);
+    const d = rng.range(R * 0.3, R * 0.6);
     const dir = rng.angle();
     const speed = rng.range(300, 600);
     balls.push({
@@ -105,94 +112,109 @@ export const createLightsaberSlice = (
       vy: Math.sin(dir) * speed,
       r: p.ballRadius,
       hue: p.hue + i * 60,
-      cooldown: 0.6, // let the opening frames breathe before the first cut
     });
   }
 
-  const beamEnds = (): [number, number, number, number] => {
-    const c = Math.cos(angle) * L;
-    const s = Math.sin(angle) * L;
-    return [-c, -s, c, s];
+  /** Current blade half-length: full until done, then it retracts into the hilt. */
+  const reach = (): number => {
+    if (!done) return fullReach;
+    const k = clamp((t - doneAt) / p.powerDownSeconds, 0, 1);
+    return fullReach * (1 - k * k * (3 - 2 * k));
   };
 
   const step = () => {
     t += dt;
     flash = Math.max(0, flash - dt * 4);
     angle += p.beamOmega * dt;
-    const [ax, ay, bx, by] = beamEnds();
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    // Contact zone: blade (or just the hilt once it has powered down) plus its half-width.
+    const L = Math.max(reach(), HILT_HALF);
+    const halfW = (done ? HILT_WIDTH : Math.max(p.beamWidth, HILT_WIDTH)) / 2;
+    const ax = -ux * L;
+    const ay = -uy * L;
+    const bx = ux * L;
+    const by = uy * L;
     const next: Ball[] = [];
-    let i = 0;
-    /** Bodies alive if the current ball is replaced by two halves. */
-    const countIfSplit = () => next.length + (balls.length - i - 1) + 2;
+    /** Live orb count, including the ones not processed yet this step. */
+    let count = balls.length;
 
-    for (i = 0; i < balls.length; i++) {
-      const b = balls[i];
+    for (const b of balls) {
       b.vy += p.gravity * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      b.cooldown -= dt;
 
       const impact = collideInsideCircle(b, R);
       if (impact > MIN_WALL_IMPACT) {
         ev.push({
           t,
-          sfx: noteSfx(14 - Math.floor((b.r - p.minRadius) / 2.2)),
+          sfx: noteSfx(14 - Math.floor((b.r - p.minRadius) / 2.6)),
           volume: clamp(impact / 2000, 0.12, 0.45),
           priority: 1,
         });
       }
 
-      const hit = b.cooldown <= 0 ? circleSegment(b.x, b.y, b.r, ax, ay, bx, by) : null;
+      // Once the beam has powered down nothing splits any more (the cap is reached).
+      const hit = !done ? circleSegment(b.x, b.y, b.r + halfW, ax, ay, bx, by) : null;
       if (!hit) {
         capSpeed(b, p.maxSpeed);
         next.push(b);
         continue;
       }
 
-      // --- The beam touched this ball ------------------------------------
-      const w = rotationalVelocity(hit.cx, hit.cy, p.beamOmega);
-      const childR = b.r * p.splitScale;
-      flash = 1;
-      if (childR < p.minRadius || countIfSplit() > p.maxBalls) {
-        // Too small to cut, or at the cap: the beam deflects instead of splitting.
-        deflects++;
-        ev.push({t, sfx: 'clink', volume: 0.3, priority: 2});
-        b.vx += hit.nx * p.sliceKick * 0.6 + w.x * 0.3;
-        b.vy += hit.ny * p.sliceKick * 0.6 + w.y * 0.3;
-        b.cooldown = p.sliceCooldown;
-        capSpeed(b, p.maxSpeed);
-        next.push(b);
-        continue;
+      // --- Any contact: cut in two, one half on each side of the blade ------
+      const childR = Math.max(p.minRadius, b.r * p.splitScale);
+      // Along-blade position of the contact, clamped to the blade.
+      const along = clamp(b.x * ux + b.y * uy, -L, L);
+      const px = ux * along;
+      const py = uy * along;
+      // Blade normal (perpendicular to the blade, pointing to the ball's side).
+      let nx = -uy;
+      let ny = ux;
+      if ((b.x - px) * nx + (b.y - py) * ny < 0) {
+        nx = -nx;
+        ny = -ny;
       }
+      const w = rotationalVelocity(px, py, p.beamOmega);
+      const clearance = childR + halfW + 1.5;
       slices++;
-      ev.push({t, sfx: 'slice', volume: clamp(0.5 + b.r / 60, 0.5, 1), priority: 3});
+      flash = 1;
+      ev.push({t, sfx: 'slice', volume: clamp(0.45 + b.r / 70, 0.45, 1), priority: 3});
       for (const side of [1, -1]) {
         const piece: Ball = {
-          x: b.x + hit.nx * side * childR * 0.9,
-          y: b.y + hit.ny * side * childR * 0.9,
-          vx: b.vx + hit.nx * side * p.sliceKick + w.x * 0.25,
-          vy: b.vy + hit.ny * side * p.sliceKick + w.y * 0.25,
+          x: px + nx * side * clearance,
+          y: py + ny * side * clearance,
+          // Ride with the blade and push away from it, so neither half is re-cut at once.
+          vx: b.vx * 0.5 + w.x + nx * side * p.sliceKick,
+          vy: b.vy * 0.5 + w.y + ny * side * p.sliceKick,
           r: childR,
           hue: b.hue + side * 28,
-          cooldown: p.sliceCooldown,
         };
         collideInsideCircle(piece, R);
         capSpeed(piece, p.maxSpeed);
         next.push(piece);
       }
+      count++;
+      if (count >= p.maxBalls) {
+        // Cap reached: complete the rule and power the beam down right away.
+        done = true;
+        doneAt = t;
+        ev.push({t, sfx: 'finish', volume: 1, priority: 10});
+      }
     }
     balls = next;
-
-    if (!done && balls.length >= p.maxBalls - 1) {
-      done = true;
-      ev.push({t, sfx: 'finish', volume: 1, priority: 10});
-    }
   };
 
   const snapshot = (): FrameSnapshot => {
-    const [ax, ay, bx, by] = beamEnds();
-    const hc = Math.cos(angle) * 34;
-    const hs = Math.sin(angle) * 34;
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    const L = reach();
+    const bars: number[] = [];
+    if (L > HILT_HALF) {
+      bars.push(r1(-ux * L), r1(-uy * L), r1(ux * L), r1(uy * L), p.beamWidth, BAR_BEAM, p.beamHue);
+    }
+    // Hilt drawn over the blade's centre.
+    bars.push(r1(-ux * HILT_HALF), r1(-uy * HILT_HALF), r1(ux * HILT_HALF), r1(uy * HILT_HALF), HILT_WIDTH, BAR_SOLID, 0);
     return {
       arena: {kind: 'circle', r: R},
       balls: flattenBodies(balls),
@@ -201,16 +223,10 @@ export const createLightsaberSlice = (
       hud: [
         {label: 'PIECES', value: String(balls.length), accent: true},
         {label: 'SLICES', value: String(slices)},
-        {label: 'DEFLECTS', value: String(deflects)},
-        {label: 'BEAM RPM', value: ((p.beamOmega * 60) / (Math.PI * 2)).toFixed(1)},
       ],
       done,
       persistentCount: 0,
-      bars: [
-        // Blade, then the hilt drawn over its centre.
-        r1(ax), r1(ay), r1(bx), r1(by), p.beamWidth, BAR_BEAM, p.beamHue,
-        r1(-hc), r1(-hs), r1(hc), r1(hs), 22, BAR_SOLID, 0,
-      ],
+      bars,
     };
   };
 

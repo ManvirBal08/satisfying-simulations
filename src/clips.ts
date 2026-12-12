@@ -7,12 +7,16 @@ import type {RuleId, RuleText} from './engine/types';
 import {CELL_MITOSIS_RULE} from './simulations/cellMitosis';
 import {CIRCLE_PACKING_RULE} from './simulations/circlePacking';
 import {ELLIPSE_FOCUS_RULE} from './simulations/ellipseFocus';
+import {GALTON_BOARD_RULE} from './simulations/galtonBoard';
 import {GRAVITY_ORBITAL_RULE} from './simulations/gravityOrbital';
 import {GRAVITY_WELLS_RULE} from './simulations/gravityWells';
 import {HYDRAULIC_PRESS_RULE} from './simulations/hydraulicPress';
 import {LIGHTSABER_SLICE_RULE} from './simulations/lightsaberSlice';
+import {MERGE_BALLS_RULE} from './simulations/mergeBalls';
 import {PAINT_REVEAL_RULE} from './simulations/paintReveal';
+import {PENDULUM_WAVE_RULE} from './simulations/pendulumWave';
 import {POLYGON_MORPH_RULE} from './simulations/polygonMorph';
+import {RING_ESCAPE_RULE} from './simulations/ringEscape';
 import {SHRINKING_CIRCLE_RULE} from './simulations/shrinkingCircle';
 import {SPIRAL_TRACK_RULE} from './simulations/spiralTrack';
 import {SPLITTER_CRUSHER_RULE} from './simulations/splitterCrusher';
@@ -30,6 +34,10 @@ export const RULE_TEXT: Record<RuleId, RuleText> = {
   cellMitosis: CELL_MITOSIS_RULE,
   gravityWells: GRAVITY_WELLS_RULE,
   paintReveal: PAINT_REVEAL_RULE,
+  pendulumWave: PENDULUM_WAVE_RULE,
+  galtonBoard: GALTON_BOARD_RULE,
+  mergeBalls: MERGE_BALLS_RULE,
+  ringEscape: RING_ESCAPE_RULE,
 };
 
 export interface ClipSpec {
@@ -67,36 +75,42 @@ export const CLIPS: ClipSpec[] = [
   {id: 'polygon-morph-c', rule: 'polygonMorph', palette: 'aurora', seed: 1515, params: {startSides: 4, targetSides: 48, ballCount: 1, ballRadius: 34, hue: 160}},
   {id: 'circle-packing-c', rule: 'circlePacking', palette: 'sunset', seed: 1616, params: {hue: 50, arenaRadius: 480, minClearance: 2}},
   {id: 'lightsaber-slice-a', rule: 'lightsaberSlice', palette: 'neon', seed: 1717, params: {hue: 150, beamHue: 275}},
-  // Orange balls (foundry hue 0-60) that burst into gold sparks (hue 170-230).
-  {id: 'hydraulic-press-a', rule: 'hydraulicPress', palette: 'foundry', seed: 1818, params: {hue: 0, startHueStep: 8, sparkHue: 200}},
+  // One big orange ball (foundry hue 0); every crush shifts pieces 40° toward gold.
+  // The finish is ~5.6 press periods in, so the period is set directly (no tuning run).
+  {id: 'hydraulic-press-a', rule: 'hydraulicPress', palette: 'foundry', seed: 1818, params: {hue: 0, pressPeriod: 4.1}},
   {id: 'gravity-orbital-a', rule: 'gravityOrbital', palette: 'sunset', seed: 1919, params: {hue: 170}},
   {id: 'cell-mitosis-a', rule: 'cellMitosis', palette: 'coral', seed: 2020, params: {hue: 20}},
   {id: 'gravity-wells-a', rule: 'gravityWells', palette: 'royal', seed: 2121, params: {hue: 190}},
   {id: 'paint-reveal-a', rule: 'paintReveal', palette: 'prism', seed: 2222, params: {}},
+  // The cycle length is the finish time itself, so it is set directly (no tuning).
+  {id: 'pendulum-wave-a', rule: 'pendulumWave', palette: 'glacier', seed: 2323, params: {hue: 0, cycleSeconds: 24}},
+  {id: 'galton-board-a', rule: 'galtonBoard', palette: 'citrus', seed: 2424, params: {hue: 0}},
+  {id: 'merge-balls-a', rule: 'mergeBalls', palette: 'crimson', seed: 2525, params: {hue: 0}},
+  {id: 'ring-escape-a', rule: 'ringEscape', palette: 'candy', seed: 2626, params: {hue: 0}},
 ];
 
 /**
- * Compilation running order: 16 x 30 s = 8:00. Every one of the 12 rules
- * appears; no two neighbouring clips share a rule or a palette, and warm and
- * cool palettes alternate where possible.
+ * Compilation running order: 16 x 30 s = 8:00, one clip of each of the 16
+ * rules. No two neighbouring clips share a palette, and warm and cool
+ * palettes alternate where possible.
  */
 export const COMPILATION_ORDER: string[] = [
   'shrinking-circle-a', // ember
   'ellipse-focus-a', // aurora
-  'polygon-morph-a', // gold
-  'spiral-track-a', // violet
+  'hydraulic-press-a', // foundry
+  'pendulum-wave-a', // glacier
   'lightsaber-slice-a', // neon
   'circle-packing-a', // emerald
-  'hydraulic-press-a', // foundry
+  'polygon-morph-a', // gold
   'gravity-wells-a', // royal
   'cell-mitosis-a', // coral
-  'polygon-morph-c', // aurora
-  'splitter-crusher-a', // magenta
+  'ring-escape-a', // candy
+  'galton-board-a', // citrus
+  'spiral-track-a', // violet
+  'merge-balls-a', // crimson
   'paint-reveal-a', // prism
   'gravity-orbital-a', // sunset
-  'spiral-track-b', // emerald
-  'splitter-crusher-b', // ember
-  'polygon-morph-b', // magenta
+  'splitter-crusher-a', // magenta
 ];
 
 export const COMPILATION_CLIPS: ClipSpec[] = COMPILATION_ORDER.map((id) => {

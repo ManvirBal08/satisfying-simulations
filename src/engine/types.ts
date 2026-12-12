@@ -63,12 +63,19 @@ export type ArenaShape =
 
 /** Stride of FrameSnapshot.bars entries: [x1, y1, x2, y2, width, kind, hue]. */
 export const BAR_STRIDE = 7;
-/** Bar kinds: a solid machine part, or a glowing energy beam. */
+/** Bar kinds: a solid machine part, a glowing energy beam, or a thin thread (pendulum string). */
 export const BAR_SOLID = 0;
 export const BAR_BEAM = 1;
+export const BAR_THREAD = 2;
 
 /** Stride of FrameSnapshot.wells entries: [x, y, coreRadius, influenceRadius, hue]. */
 export const WELL_STRIDE = 5;
+
+/**
+ * Stride of FrameSnapshot.rings entries: [radius, gapAngle, gapHalf, hue, thickness].
+ * Concentric rings centred on the arena with one opening of ±gapHalf radians around gapAngle.
+ */
+export const RING_STRIDE = 5;
 
 /** 'solid' glowing ball, 'ring' outlined disc (packing), 'cell' membrane + nucleus (mitosis). */
 export type BallStyle = 'solid' | 'ring' | 'cell';
@@ -110,6 +117,8 @@ export interface FrameSnapshot {
   bars?: number[];
   /** Optional gravity wells, flat [x, y, coreRadius, influenceRadius, hue] (see WELL_STRIDE). */
   wells?: number[];
+  /** Optional rotating rings with a gap, flat [radius, gapAngle, gapHalf, hue, thickness] (see RING_STRIDE). */
+  rings?: number[];
 }
 
 export interface FramesFile {
@@ -242,7 +251,11 @@ export type RuleId =
   | 'gravityOrbital'
   | 'cellMitosis'
   | 'gravityWells'
-  | 'paintReveal';
+  | 'paintReveal'
+  | 'pendulumWave'
+  | 'galtonBoard'
+  | 'mergeBalls'
+  | 'ringEscape';
 
 /** One-line headline: `lead` in white, then `punch` in the clip's accent colour. */
 export interface RuleText {

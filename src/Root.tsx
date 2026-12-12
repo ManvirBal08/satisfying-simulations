@@ -21,6 +21,10 @@ const RULE_FOLDERS: Record<RuleId, string> = {
   cellMitosis: 'cell-mitosis',
   gravityWells: 'gravity-wells',
   paintReveal: 'paint-reveal',
+  pendulumWave: 'pendulum-wave',
+  galtonBoard: 'galton-board',
+  mergeBalls: 'merge-balls',
+  ringEscape: 'ring-escape',
 };
 
 export const Compilation: React.FC = () => (

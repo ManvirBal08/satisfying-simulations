@@ -21,8 +21,10 @@ import {
   ARENA_VIEW_SCALE,
   BAR_BEAM,
   BAR_STRIDE,
+  BAR_THREAD,
   type FrameSnapshot,
   type FramesFile,
+  RING_STRIDE,
   SCENE_TOP,
   VIDEO_HEIGHT,
   VIDEO_WIDTH,
@@ -168,16 +170,35 @@ const drawWells = (ctx: CanvasRenderingContext2D, wells: number[], {lut}: Colors
   }
 };
 
-/** Thick strokes over the bodies: solid machine parts or glowing energy beams in the accent colour. */
-const drawBars = (ctx: CanvasRenderingContext2D, bars: number[], {palette}: Colors) => {
+/** Rotating rings with one gap each (ring escape), coloured through the palette by hue. */
+const drawRings = (ctx: CanvasRenderingContext2D, rings: number[], {lut}: Colors) => {
+  ctx.lineCap = 'round';
+  for (let i = 0; i < rings.length; i += RING_STRIDE) {
+    const [r, gap, half, hue, width] = rings.slice(i, i + RING_STRIDE);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, gap + half, gap - half + TAU);
+    ctx.strokeStyle = rgba(lutColor(lut, hue), 0.95);
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+};
+
+/** Strokes over the bodies: solid machine parts, glowing energy beams (accent) or thin threads. */
+const drawBars = (ctx: CanvasRenderingContext2D, bars: number[], {palette, lut}: Colors) => {
   for (let i = 0; i < bars.length; i += BAR_STRIDE) {
-    const [x1, y1, x2, y2, width, kind] = bars.slice(i, i + BAR_STRIDE);
+    const [x1, y1, x2, y2, width, kind, hue] = bars.slice(i, i + BAR_STRIDE);
     const trace = () => {
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
     };
-    if (kind === BAR_BEAM) {
+    if (kind === BAR_THREAD) {
+      ctx.lineCap = 'round';
+      trace();
+      ctx.strokeStyle = rgba(mix(lutColor(lut, hue), WHITE, 0.3), 0.5);
+      ctx.lineWidth = width;
+      ctx.stroke();
+    } else if (kind === BAR_BEAM) {
       const c = palette.accent;
       ctx.lineCap = 'round';
       trace();
@@ -341,8 +362,9 @@ const drawScene = (ctx: CanvasRenderingContext2D, data: FramesFile, frame: numbe
     ctx.stroke();
   }
 
-  // --- Gravity wells -------------------------------------------------------------
+  // --- Gravity wells, rotating rings ---------------------------------------------
   if (snap.wells) drawWells(ctx, snap.wells, colors);
+  if (snap.rings) drawRings(ctx, snap.rings, colors);
 
   // --- Persistent bodies (frozen packed circles) -------------------------------
   const p = data.persistent;
