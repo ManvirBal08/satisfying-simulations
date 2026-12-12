@@ -1,0 +1,54 @@
+/**
+ * Clip manifest shared by the bake script (Node) and Root.tsx (browser).
+ * Pure data – safe to import from both sides.
+ */
+import type {RuleId, RuleText} from './engine/types';
+import {CIRCLE_PACKING_RULE} from './simulations/circlePacking';
+import {ELLIPSE_FOCUS_RULE} from './simulations/ellipseFocus';
+import {POLYGON_MORPH_RULE} from './simulations/polygonMorph';
+import {SHRINKING_CIRCLE_RULE} from './simulations/shrinkingCircle';
+import {SPIRAL_TRACK_RULE} from './simulations/spiralTrack';
+import {SPLITTER_CRUSHER_RULE} from './simulations/splitterCrusher';
+
+export const RULE_TEXT: Record<RuleId, RuleText> = {
+  shrinkingCircle: SHRINKING_CIRCLE_RULE,
+  splitterCrusher: SPLITTER_CRUSHER_RULE,
+  polygonMorph: POLYGON_MORPH_RULE,
+  ellipseFocus: ELLIPSE_FOCUS_RULE,
+  circlePacking: CIRCLE_PACKING_RULE,
+  spiralTrack: SPIRAL_TRACK_RULE,
+};
+
+export interface ClipSpec {
+  /** Composition id and folder name under public/baked/. Letters, digits, hyphens. */
+  id: string;
+  rule: RuleId;
+  seed: number;
+  /** Overrides for the rule's defaults. Setting the tuned key disables auto-tuning. */
+  params: Record<string, number>;
+  /** Override the bake-time tuner's target end time (seconds). */
+  targetDoneSeconds?: number;
+}
+
+/**
+ * Compilation order: 16 x 30 s = 8:00. Rules are interleaved so no two
+ * neighbouring clips use the same rule.
+ */
+export const CLIPS: ClipSpec[] = [
+  {id: 'shrinking-circle-a', rule: 'shrinkingCircle', seed: 101, params: {ballCount: 1, hue: 190}},
+  {id: 'splitter-crusher-a', rule: 'splitterCrusher', seed: 202, params: {hue: 330}},
+  {id: 'polygon-morph-a', rule: 'polygonMorph', seed: 303, params: {startSides: 3, targetSides: 48, hue: 45}},
+  {id: 'ellipse-focus-a', rule: 'ellipseFocus', seed: 404, params: {hue: 160}},
+  {id: 'circle-packing-a', rule: 'circlePacking', seed: 505, params: {hue: 200}},
+  {id: 'spiral-track-a', rule: 'spiralTrack', seed: 606, params: {hue: 280}},
+  {id: 'shrinking-circle-b', rule: 'shrinkingCircle', seed: 707, params: {ballCount: 2, gravity: 1250, hue: 120}},
+  {id: 'splitter-crusher-b', rule: 'splitterCrusher', seed: 808, params: {startBalls: 2, ringOmega: -0.9, hue: 20}},
+  {id: 'polygon-morph-b', rule: 'polygonMorph', seed: 909, params: {startSides: 4, targetSides: 48, ballCount: 2, hue: 300}},
+  {id: 'ellipse-focus-b', rule: 'ellipseFocus', seed: 1010, params: {a: 480, b: 290, startRays: 8, hue: 30}},
+  {id: 'circle-packing-b', rule: 'circlePacking', seed: 1111, params: {hue: 330, growthRate: 70}},
+  {id: 'spiral-track-b', rule: 'spiralTrack', seed: 1212, params: {turns: 8, ballRadius: 11, hue: 140}},
+  {id: 'shrinking-circle-c', rule: 'shrinkingCircle', seed: 1313, params: {ballCount: 3, ballRadius: 22, hue: 50}},
+  {id: 'splitter-crusher-c', rule: 'splitterCrusher', seed: 1414, params: {armOmega: 2.2, gravity: 1300, hue: 200}},
+  {id: 'polygon-morph-c', rule: 'polygonMorph', seed: 1515, params: {startSides: 4, targetSides: 48, ballCount: 1, ballRadius: 34, hue: 160}},
+  {id: 'circle-packing-c', rule: 'circlePacking', seed: 1616, params: {hue: 50, arenaRadius: 480, minClearance: 2}},
+];

@@ -1,0 +1,27 @@
+{
+  "name": "physics-rules-compilation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic pre-baked physics 'rule' simulations rendered with Remotion into an 8-minute compilation",
+  "type": "module",
+  "scripts": {
+    "sfx": "tsx scripts/generate-sfx.ts",
+    "bake": "tsx src/engine/bake.ts",
+    "prepare-assets": "npm run sfx && npm run bake",
+    "dev": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Compilation out/compilation.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.2.0",
+    "tsx": "^4.23.0",
+    "typescript": "5.9.3"
+  }
+}

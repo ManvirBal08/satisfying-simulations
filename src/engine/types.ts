@@ -1,0 +1,187 @@
+/**
+ * Shared data contracts between the offline physics bake (Node) and the
+ * Remotion renderer (browser). Nothing in here may import React or Remotion.
+ */
+
+// ---------------------------------------------------------------------------
+// Video / timing constants
+// ---------------------------------------------------------------------------
+
+export const VIDEO_FPS = 60;
+export const SIM_HZ = 240;
+/** Physics substeps per rendered frame (240 / 60 = 4). */
+export const SUBSTEPS_PER_FRAME = SIM_HZ / VIDEO_FPS;
+export const VIDEO_WIDTH = 1080;
+export const VIDEO_HEIGHT = 1920;
+export const CLIP_SECONDS = 30;
+export const CLIP_FRAMES = CLIP_SECONDS * VIDEO_FPS;
+
+/** Where world origin (arena centre) lands on the 1080x1920 canvas. */
+export const ARENA_CENTER_X = VIDEO_WIDTH / 2;
+export const ARENA_CENTER_Y = 1080;
+
+// ---------------------------------------------------------------------------
+// Frame snapshots (frames.json)
+// ---------------------------------------------------------------------------
+
+export type ArenaShape =
+  | {
+      kind: 'circle';
+      /** Radius in px. */
+      r: number;
+      /** Optional opening in the ring (splitter rule). Angles in radians. */
+      gap?: {angle: number; half: number};
+    }
+  | {
+      kind: 'polygon';
+      /** Circumradius in px. */
+      r: number;
+      sides: number;
+      rotation: number;
+    }
+  | {
+      kind: 'ellipse';
+      /** Semi-major (x) and semi-minor (y) axes in px. Foci are drawn too. */
+      a: number;
+      b: number;
+    }
+  | {kind: 'none'};
+
+export type BallStyle = 'solid' | 'ring';
+
+export interface HudEntry {
+  label: string;
+  value: string;
+  /** Render the value in the accent (red) colour. */
+  accent?: boolean;
+}
+
+export interface FrameSnapshot {
+  arena: ArenaShape;
+  /** Flat array: [x, y, radius, hue] per ball, world px, rounded to 0.1. */
+  balls: number[];
+  /** Flat array: [x1, y1, x2, y2] per extra solid segment (e.g. crusher arm). */
+  segments: number[];
+  /** 0..1 – arena stroke pulse, set to 1 on a "rule trigger" and decays. */
+  flash: number;
+  hud: HudEntry[];
+  /** True once the rule's natural end condition has been reached. */
+  done: boolean;
+  /**
+   * Number of entries of FramesFile.persistent visible on this frame.
+   * Bodies that never move again (e.g. frozen packed circles) live there once
+   * instead of being repeated in every frame's `balls` array.
+   */
+  persistentCount: number;
+}
+
+export interface FramesFile {
+  clipId: string;
+  fps: number;
+  simHz: number;
+  durationInFrames: number;
+  /** Frame index on which `done` first became true, or null. */
+  doneFrame: number | null;
+  /** Base hue of the arena stroke (0-360). */
+  arenaHue: number;
+  /** Parameter values chosen by the bake-time tuner, for reference. */
+  tuned: Record<string, number>;
+  /** Ghost-trail length in frames (0 disables trails). */
+  trailFrames: number;
+  /** 'solid' glowing balls, or 'ring' outlined discs (packing). */
+  ballStyle: BallStyle;
+  /** Flat [x, y, radius, hue] of bodies that stay put once they appear. */
+  persistent: number[];
+  /** Static polylines (flat [x0, y0, x1, y1, ...]) drawn under the balls, e.g. a track. */
+  staticPaths: number[][];
+  frames: FrameSnapshot[];
+}
+
+// ---------------------------------------------------------------------------
+// Audio events (events.json)
+// ---------------------------------------------------------------------------
+
+/** Pentatonic notes note_00..note_14 plus one-shot effects. */
+export const NOTE_COUNT = 15;
+export type NoteSfx = `note_${string}`;
+export type EffectSfx = 'split' | 'escape' | 'crush' | 'morph' | 'finish' | 'converge' | 'freeze';
+export type SfxName = NoteSfx | EffectSfx;
+
+export const EFFECT_SFX: EffectSfx[] = [
+  'split',
+  'escape',
+  'crush',
+  'morph',
+  'finish',
+  'converge',
+  'freeze',
+];
+
+export const noteSfx = (index: number): NoteSfx => {
+  const i = ((Math.floor(index) % NOTE_COUNT) + NOTE_COUNT) % NOTE_COUNT;
+  return `note_${String(i).padStart(2, '0')}`;
+};
+
+/** Raw event emitted by a simulation during a physics substep. */
+export interface SimEvent {
+  /** Simulation time in seconds. */
+  t: number;
+  sfx: SfxName;
+  /** 0..1 */
+  volume: number;
+  /** Higher wins when several events land on the same frame. */
+  priority: number;
+}
+
+/** Frame-quantised, throttled event used by the renderer. */
+export interface AudioEvent {
+  frame: number;
+  sfx: SfxName;
+  volume: number;
+}
+
+export interface EventsFile {
+  clipId: string;
+  fps: number;
+  events: AudioEvent[];
+}
+
+// ---------------------------------------------------------------------------
+// Simulation contract
+// ---------------------------------------------------------------------------
+
+export interface Simulation {
+  /** Advance by one fixed physics step (1 / SIM_HZ seconds). */
+  step(): void;
+  snapshot(): FrameSnapshot;
+  /** Returns and clears the events emitted since the last call. */
+  drainEvents(): SimEvent[];
+  /** Natural end condition reached. */
+  readonly done: boolean;
+  /** Simulation time in seconds. */
+  readonly time: number;
+  /** Optional: bodies that never move once added (see FramesFile.persistent). */
+  persistent?(): number[];
+  /** Optional: static geometry drawn every frame (see FramesFile.staticPaths). */
+  staticPaths?(): number[][];
+  /** Optional: preferred ghost-trail length in frames. */
+  readonly trailFrames?: number;
+  readonly ballStyle?: BallStyle;
+}
+
+export type RuleId =
+  | 'shrinkingCircle'
+  | 'splitterCrusher'
+  | 'polygonMorph'
+  | 'ellipseFocus'
+  | 'circlePacking'
+  | 'spiralTrack';
+
+export interface RuleText {
+  /** Small header, e.g. "RULE #1". */
+  tag: string;
+  /** First line, rendered white. */
+  white: string;
+  /** Second line, rendered red. */
+  red: string;
+}

@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Render output
+out/
+
+# Baked simulation data (~21 MB, fully reproducible: `npm run bake`)
+public/baked/
+
+# OS / editor
+.DS_Store
+*.log
