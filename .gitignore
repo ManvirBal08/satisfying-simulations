@@ -10,3 +10,4 @@ public/baked/
 # OS / editor
 .DS_Store
 *.log
+*.zip
